@@ -19,6 +19,10 @@ public class MainMenuScreen : BaseScreen
     // Referensi footer
     private GameObject footerGO;
 
+    // Karakter 3D pada Home
+    private Character3DView character3DView;
+    private int renderedCharacterID = -1;
+
     public MainMenuScreen(Transform parent)
         : base(parent, "MainMenu")
     {
@@ -1297,172 +1301,193 @@ public class MainMenuScreen : BaseScreen
     // CHARACTER DECORATION
     // ============================================================
 
-    void CreateCharacterDecoration()
+ 
+void CreateCharacterDecoration()
+{
+    RefreshCharacterDecoration(true);
+}
+
+void RefreshCharacterDecoration(bool force = false)
+{
+    if (screenObj == null)
+        return;
+
+    Transform oldDecoration =
+        screenObj.transform.Find("CharacterDecoration");
+
+    bool hasSpriteDecoration =
+        oldDecoration != null &&
+        oldDecoration.GetComponent<Image>() != null;
+
+    bool hasReady3D =
+        character3DView != null &&
+        character3DView.IsReady;
+
+    if (!force &&
+        renderedCharacterID == selectedCharacterID &&
+        (hasReady3D || hasSpriteDecoration))
     {
-        bool isButet =
-            selectedCharacterID == 2;
+        return;
+    }
 
-        string path =
-            isButet
-                ? "gambar/butet_berpikir"
-                : "gambar/ucok_berpikir";
+    // Hapus karakter sebelumnya
+    if (character3DView != null)
+    {
+        Object.Destroy(character3DView.gameObject);
+        character3DView = null;
+    }
 
-        Sprite character =
-            LoadSpriteFlexible(path);
+    if (oldDecoration != null)
+        Object.Destroy(oldDecoration.gameObject);
 
-        if (character == null)
-            return;
+    renderedCharacterID = selectedCharacterID;
 
-
-        GameObject obj =
-            UIBuilder.CreateImage(
+    // UCOK 3D
+    if (selectedCharacterID == 1)
+    {
+        Character3DView candidate =
+            Character3DView.Create(
                 screenObj.transform,
-                "CharacterDecoration",
-                character,
-                new Vector2(
-                    180f,
-                    275f
-                ),
-                new Vector2(
-                    -430f,
-                    -575f
-                )
+                "CharacterDecoration3D"
             );
 
-
-        Image image =
-            obj.GetComponent<Image>();
-
-        if (image != null)
+        if (candidate != null && candidate.IsReady)
         {
-            image.preserveAspect =
-                true;
+            character3DView = candidate;
 
-            image.raycastTarget =
-                false;
+            SetCharacterDecorationLayout(
+                candidate.GetComponent<RectTransform>()
+            );
+
+            candidate.transform.SetAsLastSibling();
+            candidate.PlayIdle();
+
+            Debug.Log(
+                "[MainMenu] Ucok 3D berhasil ditampilkan."
+            );
+
+            return;
         }
 
+        if (candidate != null)
+            Object.Destroy(candidate.gameObject);
 
-        obj.transform.SetAsLastSibling();
-
-        // ===== PERBAIKAN: ikat karakter ke kiri-bawah, sejajar puncak footer =====
-        RectTransform decoRt = obj.GetComponent<RectTransform>();
-        decoRt.anchorMin = decoRt.anchorMax = new Vector2(0f, 0.17f);
-        decoRt.pivot = new Vector2(0f, 0f);
-        decoRt.sizeDelta = new Vector2(180f, 275f);
-        decoRt.anchoredPosition = new Vector2(20f, -78f);
-        // ========================================================================
-
-
-        ScreenManager.Instance.StartCoroutine(
-            FloatCharacter(
-                obj.transform
-            )
+        Debug.LogWarning(
+            "[MainMenu] Ucok 3D belum siap. Menggunakan sprite fallback."
         );
     }
+
+    // BUTET 2D / UCOK FALLBACK
+    string path =
+        selectedCharacterID == 2
+            ? "gambar/butet_berpikir"
+            : "gambar/ucok_berpikir";
+
+    Sprite character = LoadSpriteFlexible(path);
+
+    if (character == null)
+    {
+        Debug.LogWarning(
+            "[MainMenu] Sprite karakter tidak ditemukan: " + path
+        );
+        return;
+    }
+
+    GameObject obj = UIBuilder.CreateImage(
+        screenObj.transform,
+        "CharacterDecoration",
+        character,
+        new Vector2(180f, 275f),
+        new Vector2(-430f, -575f)
+    );
+
+    if (obj == null)
+        return;
+
+    Image image = obj.GetComponent<Image>();
+
+    if (image != null)
+    {
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+    }
+
+    SetCharacterDecorationLayout(
+        obj.GetComponent<RectTransform>()
+    );
+
+    obj.transform.SetAsLastSibling();
+
+    if (ScreenManager.Instance != null)
+    {
+        ScreenManager.Instance.StartCoroutine(
+            FloatCharacter(obj.transform)
+        );
+    }
+}
+
+void SetCharacterDecorationLayout(RectTransform decoRt)
+{
+    if (decoRt == null)
+        return;
+
+    decoRt.anchorMin =
+        decoRt.anchorMax = new Vector2(0f, 0.17f);
+
+    decoRt.pivot = new Vector2(0f, 0f);
+    decoRt.sizeDelta = new Vector2(180f, 275f);
+    decoRt.anchoredPosition = new Vector2(20f, -78f);
+}
 
 
     // ============================================================
     // UPDATE CHARACTER VISUALS
     // ============================================================
 
-    void UpdateCharacterVisuals()
+    
+void UpdateCharacterVisuals()
+{
+    bool isButet =
+        selectedCharacterID == 2;
+
+    string characterSpritePath =
+        isButet ? "char_butet" : "char_ucok";
+
+    Sprite characterSprite =
+        LoadSpriteFlexible(characterSpritePath);
+
+    // 1. HEADER AVATAR
+    Transform avatar =
+        screenObj.transform.Find(
+            "Header/ProfileAvatar/AvatarMask/Character"
+        );
+
+    if (avatar != null && characterSprite != null)
     {
-        bool isButet =
-            selectedCharacterID == 2;
+        Image img = avatar.GetComponent<Image>();
 
-        string characterSpritePath =
-            isButet
-                ? "char_butet"
-                : "char_ucok";
-
-        string decorationSpritePath =
-            isButet
-                ? "gambar/butet_berpikir"
-                : "gambar/ucok_berpikir";
-
-        Sprite characterSprite =
-            LoadSpriteFlexible(
-                characterSpritePath
-            );
-
-        Sprite decorationSprite =
-            LoadSpriteFlexible(
-                decorationSpritePath
-            );
-
-
-        // ============================================================
-        // 1. HEADER AVATAR
-        // ============================================================
-
-        Transform avatar =
-            screenObj.transform.Find(
-                "Header/ProfileAvatar/AvatarMask/Character"
-            );
-
-        if (avatar != null &&
-            characterSprite != null)
+        if (img != null)
         {
-            Image img =
-                avatar.GetComponent<Image>();
-
-            if (img != null)
-            {
-                img.sprite =
-                    characterSprite;
-
-                img.preserveAspect =
-                    true;
-            }
+            img.sprite = characterSprite;
+            img.preserveAspect = true;
         }
-
-
-        // ============================================================
-        // 2. CHARACTER DECORATION
-        // ============================================================
-
-        Transform decoration =
-            screenObj.transform.Find(
-                "CharacterDecoration"
-            );
-
-        if (decoration != null &&
-            decorationSprite != null)
-        {
-            Image img =
-                decoration.GetComponent<Image>();
-
-            if (img != null)
-            {
-                img.sprite =
-                    decorationSprite;
-
-                img.preserveAspect =
-                    true;
-            }
-        }
-
-
-        // ============================================================
-        // 3. PROFILE TAB FOOTER
-        // ============================================================
-
-        if (footerGO != null)
-        {
-            FooterNavbar.SetProfileCharacter(
-                footerGO,
-                selectedCharacterID
-            );
-        }
-
-
-        // ============================================================
-        // NOTE:
-        // MenuIcon_Profil sengaja TIDAK diubah.
-        // Tetap menggunakan gambar/icon_profil.png
-        // ============================================================
     }
+
+    // 2. KARAKTER UTAMA HOME
+    RefreshCharacterDecoration();
+
+    // 3. FOOTER PROFIL
+    if (footerGO != null)
+    {
+        FooterNavbar.SetProfileCharacter(
+            footerGO,
+            selectedCharacterID
+        );
+    }
+
+    // MenuIcon_Profil tetap menggunakan icon lama.
+}
+
 
 
     // ============================================================
@@ -1566,7 +1591,6 @@ public class MainMenuScreen : BaseScreen
             )
         );
     }
-
 
     // ============================================================
     // FLOAT MENU
