@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System;
@@ -19,6 +19,8 @@ public class TriviaQuizScreen : BaseScreen
     private TextMeshProUGUI timerTxt;
     private RectTransform progressFill;
     private GameObject optionsContainer;
+    private GameObject characterGO;
+    private Character3DView character3DView;
     private GameObject feedbackPanel;
     private GameObject exitDialog;
     private bool isPaused;
@@ -68,6 +70,7 @@ public class TriviaQuizScreen : BaseScreen
         CreateProgressArea();
         CreateQuestionArea();
         CreateOptionsArea();
+        CreateCharacter();
         FetchQuiz();
     }
 
@@ -743,6 +746,132 @@ public class TriviaQuizScreen : BaseScreen
             ScreenManager.Instance.ChangeScreen(new TriviaMenuScreen(container));
     }
 
+
+    private void CreateCharacter()
+    {
+        int charID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
+
+        // UCOK 3D
+        if (charID == 1)
+        {
+            Character3DView candidate =
+                Character3DView.Create(
+                    screenObj.transform,
+                    "Character3D"
+                );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                character3DView = candidate;
+
+                RectTransform rt =
+                    candidate.GetComponent<RectTransform>();
+
+                if (rt != null)
+                {
+                    rt.anchorMin = rt.anchorMax =
+                        new Vector2(0.5f, 0.5f);
+
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.sizeDelta = new Vector2(200f, 280f);
+                    rt.anchoredPosition =
+                        new Vector2(356f, -797f);
+                }
+
+                candidate.transform.SetAsLastSibling();
+                candidate.PlayThinking();
+
+                Debug.Log(
+                    "[Trivia] Ucok 3D berhasil ditampilkan."
+                );
+
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+
+            Debug.LogWarning(
+                "[Trivia] Ucok 3D belum siap. Menggunakan sprite fallback."
+            );
+        }
+
+        // BUTET 2D / UCOK FALLBACK
+        string path = charID == 1
+            ? "gambar/ucok_berpikir"
+            : "gambar/butet_berpikir";
+
+        Sprite sp =
+            TOBATheme.LoadSprite(path) ??
+            TOBATheme.LoadSprite(
+                charID == 1 ? "char_ucok" : "char_butet"
+            );
+
+        if (sp == null)
+            return;
+
+        characterGO = UIBuilder.CreateImage(
+            screenObj.transform,
+            "Character",
+            sp,
+            new Vector2(200f, 280f),
+            new Vector2(356f, -797f)
+        );
+
+        Image characterImage = characterGO != null
+            ? characterGO.GetComponent<Image>()
+            : null;
+
+        if (characterImage != null)
+            characterImage.preserveAspect = true;
+    }
+
+    private void SetCharacterExpression(bool correct)
+    {
+        // UCOK 3D
+        if (character3DView != null &&
+            character3DView.IsReady)
+        {
+            if (correct)
+                character3DView.PlayHappy();
+            else
+                character3DView.PlayWrong();
+
+            return;
+        }
+
+        // BUTET 2D / UCOK FALLBACK
+        if (characterGO == null)
+            return;
+
+        int charID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
+
+        string characterName =
+            charID == 1 ? "ucok" : "butet";
+
+        Sprite sp =
+            TOBATheme.LoadSprite(
+                "gambar/" + characterName +
+                (correct ? "_senang" : "_salah")
+            ) ??
+            TOBATheme.LoadSprite(
+                charID == 1 ? "char_ucok" : "char_butet"
+            );
+
+        Image characterImage =
+            characterGO.GetComponent<Image>();
+
+        if (sp != null && characterImage != null)
+            characterImage.sprite = sp;
+    }
+
+
     // ───────────────── FETCH SOAL ─────────────────
     private void FetchQuiz()
     {
@@ -884,6 +1013,36 @@ public class TriviaQuizScreen : BaseScreen
         // FIX: hapus tombol soal sebelumnya (bukan feedbackPanel)
         foreach (Transform child in optionsContainer.transform)
             UnityEngine.Object.Destroy(child.gameObject);
+
+        // Kembalikan karakter ke animasi berpikir.
+        if (character3DView != null &&
+            character3DView.IsReady)
+        {
+            character3DView.PlayThinking();
+        }
+        else if (characterGO != null)
+        {
+            int charID = PlayerPrefs.GetInt(
+                "SelectedCharacterID",
+                1
+            );
+
+            string characterName =
+                charID == 1 ? "ucok" : "butet";
+
+            Sprite thinkSprite = TOBATheme.LoadSprite(
+                "gambar/" + characterName + "_berpikir"
+            );
+
+            if (thinkSprite != null)
+            {
+                Image characterImage =
+                    characterGO.GetComponent<Image>();
+
+                if (characterImage != null)
+                    characterImage.sprite = thinkSprite;
+            }
+        }
 
         int count = Mathf.Min(q.options.Count, 4);
         string[] labels = { "A", "B", "C", "D" };
@@ -1086,7 +1245,15 @@ public class TriviaQuizScreen : BaseScreen
 
                     if (answer.is_correct)
                         correctCount++;
-                    HighlightOptions(question, selectedIndex, answer.correct_option_id);
+
+                    // Mainkan animasi sesuai hasil validasi server.
+                    SetCharacterExpression(answer.is_correct);
+
+                    HighlightOptions(
+                        question,
+                        selectedIndex,
+                        answer.correct_option_id
+                    );
                     if (ScreenManager.Instance != null)
                     {
                         feedbackCoroutine = ScreenManager.Instance.StartCoroutine(

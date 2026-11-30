@@ -19,7 +19,7 @@ public class QuizResultScreen : BaseScreen
     private TextMeshProUGUI starsTxt;
     private TextMeshProUGUI scoreTxt;
     private GameObject loadingObj;
-
+    private Character3DView character3DView;
     private int starsEarned;
     private Image[] starImages = new Image[3];
     private Coroutine introCoroutine;
