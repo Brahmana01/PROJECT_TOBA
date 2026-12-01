@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 185649140a21e6e45a9cd6198e125b38, type: 3}
+  m_Name: Ucok_Thinking_3D_RuntimeConfig
+  m_EditorClassIdentifier: Assembly-CSharp::UcokCharacterConfig
+  prefab: {fileID: 2202350516392562877, guid: 738d93fb4e8436d44a87c5fffc747265, type: 3}

@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -26,6 +25,8 @@ public class QuizResultScreen : BaseScreen
 
     private static Sprite roundedSprite;
     private static Sprite starSprite;
+    private Butet3DView butet3DView;
+    private Image fallbackCharacterImage;
 
     public QuizResultScreen(
         Transform parent,
@@ -62,6 +63,7 @@ public class QuizResultScreen : BaseScreen
 
         CreateResultCard();
         CreateCharacter();
+        
         CreateActionButtons(isPass);
 
         if (ScreenManager.Instance != null)
@@ -692,7 +694,7 @@ public class QuizResultScreen : BaseScreen
     // =========================================================
     // CHARACTER
     // =========================================================
-
+ 
     private void CreateCharacter()
     {
         int charID = PlayerPrefs.GetInt(
@@ -700,36 +702,186 @@ public class QuizResultScreen : BaseScreen
             1
         );
 
-        string character = charID == 1 ? "ucok" : "butet";
+        // =====================================
+        // UCOK 3D
+        // =====================================
+        if (charID == 1)
+        {
+            Character3DView candidate =
+                Character3DView.Create(
+                    screenObj.transform,
+                    "ResultCharacter3D"
+                );
 
-        Sprite expression = TOBATheme.LoadSprite(
-            "gambar/" + character +
+            if (candidate != null && candidate.IsReady)
+            {
+                character3DView = candidate;
+
+                RectTransform rt =
+                    candidate.GetComponent<RectTransform>();
+
+                if (rt != null)
+                {
+                    rt.anchorMin = rt.anchorMax =
+                        new Vector2(0.5f, 0.5f);
+
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.sizeDelta = new Vector2(235f, 330f);
+                    rt.anchoredPosition = new Vector2(
+                        445f, -475f
+                    );
+                }
+
+                UpdateCharacterResultVisual();
+                candidate.transform.SetAsLastSibling();
+
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+
+            Debug.LogWarning("[QuizResult] Ucok 3D gagal dimuat.");
+        }
+        // =====================================
+        // BUTET 3D
+        // =====================================
+        else
+        {
+            Butet3DView candidate =
+                Butet3DView.Create(
+                    screenObj.transform,
+                    "QuizResultButet3D"
+                );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                butet3DView = candidate;
+
+                RectTransform rt =
+                    candidate.GetComponent<RectTransform>();
+
+                if (rt != null)
+                {
+                    rt.anchorMin = rt.anchorMax =
+                        new Vector2(0.5f, 0.5f);
+
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.sizeDelta = new Vector2(235f, 330f);
+                    rt.anchoredPosition = new Vector2(
+                        445f, -475f
+                    );
+                }
+
+                UpdateCharacterResultVisual();
+                candidate.transform.SetAsLastSibling();
+
+                Debug.Log("[QuizResult] Butet 3D berhasil ditampilkan.");
+
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+
+            Debug.LogWarning("[QuizResult] Butet 3D gagal dimuat.");
+        }
+
+        // =====================================
+        // FALLBACK 2D
+        // =====================================
+        string characterName = charID == 1
+            ? "ucok"
+            : "butet";
+
+        Sprite expressionSprite = TOBATheme.LoadSprite(
+            "gambar/" + characterName +
             (isPass ? "_senang" : "_salah")
         );
 
-        if (expression == null)
+        if (expressionSprite == null)
         {
-            expression = TOBATheme.LoadSprite(
+            expressionSprite = TOBATheme.LoadSprite(
                 charID == 1 ? "char_ucok" : "char_butet"
             );
         }
 
-        if (expression == null)
+        if (expressionSprite == null)
+        {
+            Debug.LogError(
+                "[QuizResult] Sprite fallback karakter tidak ditemukan."
+            );
             return;
+        }
 
-        GameObject ch = UIBuilder.CreateImage(
+        GameObject character = UIBuilder.CreateImage(
             screenObj.transform,
-            "ResultCharacter",
-            expression,
+            "CharacterFallback2D",
+            expressionSprite,
             new Vector2(235f, 330f),
             new Vector2(445f, -475f)
         );
 
-        Image img = ch.GetComponent<Image>();
+        fallbackCharacterImage = character != null
+            ? character.GetComponent<Image>()
+            : null;
 
-        img.preserveAspect = true;
-        img.raycastTarget = false;
+        if (fallbackCharacterImage != null)
+        {
+            fallbackCharacterImage.preserveAspect = true;
+            fallbackCharacterImage.raycastTarget = false;
+        }
     }
+
+    private void UpdateCharacterResultVisual()
+    {
+        if (character3DView != null)
+        {
+            if (isPass)
+                character3DView.PlayVictory();
+            else
+                character3DView.PlayWrong();
+
+            return;
+        }
+
+        if (butet3DView != null)
+        {
+            if (isPass)
+                butet3DView.PlayVictory();
+            else
+                butet3DView.PlayWrong();
+
+            return;
+        }
+
+        if (fallbackCharacterImage != null)
+        {
+            int charID = PlayerPrefs.GetInt(
+                "SelectedCharacterID",
+                1
+            );
+
+            string name = charID == 1 ? "ucok" : "butet";
+
+            Sprite sp = TOBATheme.LoadSprite(
+                "gambar/" + name +
+                (isPass ? "_senang" : "_salah")
+            );
+
+            if (sp == null)
+            {
+                sp = TOBATheme.LoadSprite(
+                    charID == 1 ? "char_ucok" : "char_butet"
+                );
+            }
+
+            if (sp != null)
+                fallbackCharacterImage.sprite = sp;
+        }
+    }
+
+
 
     // =========================================================
     // ACTION BUTTONS
@@ -1152,6 +1304,9 @@ public class QuizResultScreen : BaseScreen
 
         isPass = res.passed;
 
+        UpdateCharacterResultVisual();
+        RefreshActionButtons();
+
         if (statusTxt != null)
         {
             statusTxt.text = isPass
@@ -1171,26 +1326,62 @@ public class QuizResultScreen : BaseScreen
 
         RemoveLoading();
 
-        int previousLevel = PlayerPrefs.GetInt("PlayerLevel", 1);
+        int previousLevel = PlayerPrefs.GetInt(
+            "PlayerLevel",
+            1
+        );
 
+        // Antrekan perayaan jika backend mengonfirmasi level naik.
         if (res.level > previousLevel)
         {
-            PlayerPrefs.SetInt("PlayerLevel", res.level);
-            PlayerPrefs.Save();
-
-            SoundManager.Instance?.PlaySFX("sfx_levelup");
-
-            HapticManager.Instance?.Vibrate(HapticType.Success);
-
-            LevelUpPopup.Show(
-                screenObj.transform,
+            LevelUpPopup.QueueForHome(
                 res.level,
                 ""
             );
+
+            Debug.Log(
+                "[QuizResult] Level Up menunggu Home."
+            );
         }
+
+        // Simpan level terbaru dari backend.
+        PlayerPrefs.SetInt(
+            "PlayerLevel",
+            res.level
+        );
+
+        PlayerPrefs.Save();
 
         CheckAchievements();
     }
+
+    private void RefreshActionButtons()
+    {
+        if (screenObj == null)
+            return;
+
+        string[] names =
+        {
+            "BtnLanjut",
+            "BtnUlangi",
+            "BtnPeta",
+            "BtnShare"
+        };
+
+        foreach (string name in names)
+        {
+            Transform existing = screenObj.transform.Find(name);
+
+            if (existing != null)
+            {
+                existing.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(existing.gameObject);
+            }
+        }
+
+        CreateActionButtons(isPass);
+    }
+    
 
 
     // =========================================================

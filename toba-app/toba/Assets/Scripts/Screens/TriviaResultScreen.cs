@@ -29,7 +29,9 @@ public class TriviaResultScreen : BaseScreen
     private bool isSubmitted;
 
     private static Sprite starSprite;
+    private Character3DView character3DView;
 
+    private Butet3DView butet3DView;
     public TriviaResultScreen(Transform parent, TriviaCategoryData cat, int correct, int total, string quizSessionID)
         : base(parent, "TriviaResult")
     {
@@ -463,18 +465,111 @@ public class TriviaResultScreen : BaseScreen
 
     private void CreateCharacter()
     {
-        int characterID = PlayerPrefs.GetInt("SelectedCharacterID", 1);
-        string characterName = characterID == 1 ? "ucok" : "butet";
+        int characterID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
+
         bool goodResult = starsEarned >= 2;
 
+        // UCOK 3D - PERTAHANKAN
+        if (characterID == 1)
+        {
+            Character3DView candidate =
+                Character3DView.Create(
+                    screenObj.transform,
+                    "TriviaResultUcok3D"
+                );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                character3DView = candidate;
+
+                RectTransform rt =
+                    candidate.GetComponent<RectTransform>();
+
+                if (rt != null)
+                {
+                    rt.anchorMin = rt.anchorMax =
+                        new Vector2(0.5f, 0.5f);
+
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.sizeDelta = new Vector2(230f, 320f);
+                    rt.anchoredPosition = new Vector2(458f, -475f);
+                }
+
+                if (goodResult)
+                    candidate.PlayVictory();
+                else
+                    candidate.PlayWrong();
+
+                candidate.transform.SetAsLastSibling();
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+        }
+
+        // BUTET 3D
+        else
+        {
+            Butet3DView candidate =
+                Butet3DView.Create(
+                    screenObj.transform,
+                    "TriviaResultButet3D"
+                );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                butet3DView = candidate;
+
+                RectTransform rt =
+                    candidate.GetComponent<RectTransform>();
+
+                if (rt != null)
+                {
+                    rt.anchorMin = rt.anchorMax =
+                        new Vector2(0.5f, 0.5f);
+
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.sizeDelta = new Vector2(230f, 320f);
+                    rt.anchoredPosition = new Vector2(458f, -475f);
+                }
+
+                if (goodResult)
+                    candidate.PlayVictory();
+                else
+                    candidate.PlayWrong();
+
+                candidate.transform.SetAsLastSibling();
+
+                Debug.Log(
+                    "[TriviaResult] Butet 3D berhasil ditampilkan."
+                );
+
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+        }
+
+        // FALLBACK 2D
+        string characterName =
+            characterID == 1 ? "ucok" : "butet";
+
         Sprite expressionSprite = TOBATheme.LoadSprite(
-            "gambar/" + characterName + (goodResult ? "_senang" : "_salah")
+            "gambar/" + characterName +
+            (goodResult ? "_senang" : "_salah")
         );
 
         if (expressionSprite == null)
         {
             expressionSprite = TOBATheme.LoadSprite(
-                characterID == 1 ? "char_ucok" : "char_butet"
+                characterID == 1
+                    ? "char_ucok"
+                    : "char_butet"
             );
         }
 
@@ -489,10 +584,17 @@ public class TriviaResultScreen : BaseScreen
             new Vector2(458f, -475f)
         );
 
-        Image characterImage = character.GetComponent<Image>();
+        Image characterImage =
+            character.GetComponent<Image>();
+
         if (characterImage != null)
+        {
             characterImage.preserveAspect = true;
+            characterImage.raycastTarget = false;
+        }
     }
+
+
 
     // ---------------------------------------------------------------------
     // BUTTONS - NAVIGASI KHUSUS TRIVIA
@@ -714,18 +816,51 @@ public class TriviaResultScreen : BaseScreen
                     return;
                 }
 
+
+                int previousLevel = PlayerPrefs.GetInt(
+                    "PlayerLevel",
+                    1
+                );
+
                 if (xpTxt != null)
-                    xpTxt.text = "XP DIPEROLEH : +" + Mathf.Max(0, result.xp);
+                {
+                    xpTxt.text = "XP DIPEROLEH : +" +
+                        Mathf.Max(0, result.xp);
+                }
 
                 if (levelTxt != null)
+                {
                     levelTxt.text = "LEVEL : " + result.level;
+                }
 
                 if (bonusStarsTxt != null)
-                    bonusStarsTxt.text = "BONUS BINTANG : +" + Mathf.Max(0, result.reward_stars);
+                {
+                    bonusStarsTxt.text = "BONUS BINTANG : +" +
+                        Mathf.Max(0, result.reward_stars);
+                }
 
-                PlayerPrefs.SetInt("PlayerLevel", result.level);
+                // Simpan level terbaru dari backend.
+                if (result.level > previousLevel)
+                {
+                    LevelUpPopup.QueueForHome(
+                        result.level,
+                        ""
+                    );
+
+                    Debug.Log(
+                        "[TriviaResult] Level Up menunggu Home."
+                    );
+                }
+
+                PlayerPrefs.SetInt(
+                    "PlayerLevel",
+                    result.level
+                );
+
                 PlayerPrefs.Save();
+
                 DestroyLoadingText();
+
             },
             error =>
             {

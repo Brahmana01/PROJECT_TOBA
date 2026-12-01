@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -6,268 +5,525 @@ using System.Collections;
 
 public static class LevelUpPopup
 {
-    // ==========================================
-    // MAIN
-    // ==========================================
+    private const string PendingLevelKey =
+        "TOBA_PENDING_LEVEL_UP";
 
-    public static void Show(Transform parent, int newLevel, string newTitle)
+    private const string PendingTitleKey =
+        "TOBA_PENDING_LEVEL_TITLE";
+
+    private static bool isShowing;
+
+    private static Sprite glowSprite;
+    private static Sprite raySprite;
+
+    // =====================================================
+    // CHARACTER SNAPSHOT FOR 2D BUTET
+    // =====================================================
+
+    private sealed class VisualSnapshot
     {
-        if (ScreenManager.Instance != null && parent != null)
+        public Transform parent;
+        public RectTransform rect;
+
+        public Vector2 anchorMin;
+        public Vector2 anchorMax;
+        public Vector2 pivot;
+        public Vector2 sizeDelta;
+        public Vector2 anchoredPosition;
+
+        public Vector3 localScale;
+        public Vector3 localEulerAngles;
+
+        public Image image;
+        public bool imageRaycastTarget;
+    }
+
+    // =====================================================
+    // QUEUE LEVEL UP
+    // =====================================================
+
+    public static void QueueForHome(
+        int newLevel,
+        string newTitle)
+    {
+        if (newLevel <= 0)
+            return;
+
+        int pendingLevel =
+            PlayerPrefs.GetInt(PendingLevelKey, 0);
+
+        if (newLevel >= pendingLevel)
         {
-            ScreenManager.Instance.StartCoroutine(
-                ShowCoroutine(parent, newLevel, newTitle)
+            PlayerPrefs.SetInt(
+                PendingLevelKey,
+                newLevel
             );
+
+            PlayerPrefs.SetString(
+                PendingTitleKey,
+                newTitle ?? ""
+            );
+
+            PlayerPrefs.Save();
         }
     }
 
-    static IEnumerator ShowCoroutine(
-        Transform parent, int newLevel, string newTitle)
+    // Kompatibilitas dengan pemanggilan lama.
+    // Tidak menampilkan popup pada layar hasil.
+    public static void Show(
+        Transform parent,
+        int newLevel,
+        string newTitle)
     {
-        // OVERLAY
-        GameObject overlay = new GameObject("LevelUpOverlay");
-        overlay.transform.SetParent(parent, false);
+        QueueForHome(newLevel, newTitle);
+    }
+
+    // =====================================================
+    // SHOW ONLY ON HOME
+    // =====================================================
+
+    public static void ShowPendingOnHome(
+        Transform homeParent,
+        Character3DView homeCharacter3D,
+        Transform homeCharacterVisual)
+    {
+        if (homeParent == null ||
+            ScreenManager.Instance == null ||
+            isShowing)
+        {
+            return;
+        }
+
+        int level = PlayerPrefs.GetInt(
+            PendingLevelKey,
+            0
+        );
+
+        if (level <= 0)
+            return;
+
+        string title = PlayerPrefs.GetString(
+            PendingTitleKey,
+            ""
+        );
+
+        isShowing = true;
+
+        ScreenManager.Instance.StartCoroutine(
+            ShowCoroutine(
+                homeParent,
+                level,
+                title,
+                homeCharacter3D,
+                homeCharacterVisual
+            )
+        );
+    }
+
+    // =====================================================
+    // MAIN POPUP
+    // =====================================================
+
+    private static IEnumerator ShowCoroutine(
+        Transform homeParent,
+        int newLevel,
+        string newTitle,
+        Character3DView homeCharacter3D,
+        Transform homeCharacterVisual)
+    {
+        if (homeParent == null)
+        {
+            isShowing = false;
+            yield break;
+        }
+
+        // =================================================
+        // FULL SCREEN OVERLAY
+        // =================================================
+
+        GameObject overlay = new GameObject(
+            "LevelUpOverlay",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(Button)
+        );
+
+        overlay.transform.SetParent(
+            homeParent,
+            false
+        );
 
         RectTransform overlayRect =
-            overlay.AddComponent<RectTransform>();
+            overlay.GetComponent<RectTransform>();
 
         overlayRect.anchorMin = Vector2.zero;
         overlayRect.anchorMax = Vector2.one;
         overlayRect.offsetMin = Vector2.zero;
         overlayRect.offsetMax = Vector2.zero;
 
-        Image overlayImage = overlay.AddComponent<Image>();
-        overlayImage.color = new Color(0.025f, 0.035f, 0.025f, 0.82f);
+        Image overlayImage =
+            overlay.GetComponent<Image>();
+
+        overlayImage.color = new Color(
+            0.008f,
+            0.018f,
+            0.012f,
+            0.94f
+        );
+
         overlayImage.raycastTarget = true;
 
-        // MAIN CARD
-        GameObject card = UIBuilder.CreatePanelSized(
+        Button dismissButton =
+            overlay.GetComponent<Button>();
+
+        dismissButton.targetGraphic = overlayImage;
+        dismissButton.transition =
+            Selectable.Transition.None;
+
+        // Antrean dihapus setelah popup berhasil dibuat.
+        PlayerPrefs.DeleteKey(PendingLevelKey);
+        PlayerPrefs.DeleteKey(PendingTitleKey);
+        PlayerPrefs.Save();
+
+        // =================================================
+        // GLOW
+        // =================================================
+
+        GameObject glow = CreateImage(
             overlay.transform,
-            "LevelCard",
-            TOBATheme.WoodDark,
-            new Vector2(760, 700),
-            Vector2.zero
+            "LevelUpGlow",
+            GetGlowSprite(),
+            new Vector2(760f, 760f),
+            new Vector2(0f, -65f),
+            new Color(1f, 0.66f, 0.16f, 0.55f)
         );
 
-        card.transform.localScale = Vector3.zero;
+        // =================================================
+        // ROTATING GOLDEN RAYS
+        // =================================================
 
-        AddOutline(card, TOBATheme.BatakGold, 5f);
-
-        // CORNER GORGA ORNAMENTS
-        CreateDiamond(card.transform, new Vector2(-350, 320), 20, TOBATheme.BatakGold);
-        CreateDiamond(card.transform, new Vector2(350, 320), 20, TOBATheme.BatakGold);
-        CreateDiamond(card.transform, new Vector2(-350, -320), 20, TOBATheme.BatakGold);
-        CreateDiamond(card.transform, new Vector2(350, -320), 20, TOBATheme.BatakGold);
-
-        // HEADER BANNER
-        GameObject banner = CreatePanel(
-            card.transform,
-            "LevelBanner",
-            TOBATheme.WoodMedium,
-            new Vector2(710, 100),
-            new Vector2(0, 275)
+        GameObject rays = CreateImage(
+            overlay.transform,
+            "LevelUpRotatingRays",
+            GetRaySprite(),
+            new Vector2(880f, 880f),
+            new Vector2(0f, -65f),
+            new Color(1f, 0.78f, 0.30f, 0.82f)
         );
 
-        AddOutline(banner, TOBATheme.BatakGold, 3f);
+        // =================================================
+        // CHARACTER
+        // =================================================
+
+        bool use3D =
+            homeCharacter3D != null &&
+            homeCharacter3D.IsReady;
+
+        VisualSnapshot snapshot = null;
+
+        if (use3D)
+        {
+            // Ucok Home dipindahkan ke popup.
+            homeCharacter3D.MoveTo(
+                overlay.transform,
+                new Vector2(360f, 470f),
+                new Vector2(0f, -65f)
+            );
+
+            homeCharacter3D.PlayLevelUp();
+        }
+        else if (homeCharacterVisual != null)
+        {
+            // Butet 2D tetap digunakan jika karakter
+            // yang dipilih adalah Butet.
+            snapshot = MoveVisualToOverlay(
+                homeCharacterVisual,
+                overlay.transform,
+                new Vector2(360f, 470f),
+                new Vector2(0f, -65f)
+            );
+
+            if (snapshot != null &&
+                ScreenManager.Instance != null)
+            {
+                ScreenManager.Instance.StartCoroutine(
+                    PulseSprite(
+                        homeCharacterVisual,
+                        overlay.transform
+                    )
+                );
+            }
+        }
+
+        // =================================================
+        // TITLE
+        // =================================================
 
         CreateLabel(
-            banner.transform,
+            overlay.transform,
             "LevelUpTitle",
             "LEVEL NAIK!",
-            44,
-            TOBATheme.TextGold,
-            new Vector2(680, 75),
-            Vector2.zero
-        );
-
-        CreateDiamond(
-            banner.transform,
-            new Vector2(-330, 0),
-            17,
-            TOBATheme.Error
-        );
-
-        CreateDiamond(
-            banner.transform,
-            new Vector2(330, 0),
-            17,
-            TOBATheme.Error
-        );
-
-        // SUBTITLE
-        CreateLabel(
-            card.transform,
-            "AchievementSubtitle",
-            "PENCAPAIAN BARU",
-            24,
-            TOBATheme.TextGold,
-            new Vector2(650, 40),
-            new Vector2(0, 190)
-        );
-
-        // LEVEL MEDALLION
-        GameObject levelPlate = CreatePanel(
-            card.transform,
-            "LevelMedallion",
-            TOBATheme.WoodMedium,
-            new Vector2(250, 225),
-            new Vector2(0, 48)
-        );
-
-        AddOutline(levelPlate, TOBATheme.BatakGold, 4f);
-
-        CreateDiamond(
-            levelPlate.transform,
-            new Vector2(-112, 98),
-            12,
-            TOBATheme.BatakGold
-        );
-
-        CreateDiamond(
-            levelPlate.transform,
-            new Vector2(112, 98),
-            12,
-            TOBATheme.BatakGold
-        );
-
-        CreateLabel(
-            levelPlate.transform,
-            "LevelLabel",
-            "LEVEL",
-            24,
-            TOBATheme.CardBG,
-            new Vector2(210, 38),
-            new Vector2(0, 65)
-        );
-
-        CreateLabel(
-            levelPlate.transform,
-            "LevelNumber",
-            newLevel.ToString(),
-            145,
+            68,
             TOBATheme.BatakGold,
-            new Vector2(220, 155),
-            new Vector2(0, -22)
+            new Vector2(900f, 110f),
+            new Vector2(0f, 440f)
         );
 
-        // NEW TITLE
-        if (!string.IsNullOrEmpty(newTitle))
+        CreateLabel(
+            overlay.transform,
+            "LevelUpSubtitle",
+            "SELAMAT! KAMU MENCAPAI",
+            29,
+            TOBATheme.TextLight,
+            new Vector2(850f, 65f),
+            new Vector2(0f, 360f)
+        );
+
+        CreateLabel(
+            overlay.transform,
+            "LevelUpNumber",
+            "LEVEL " + newLevel,
+            55,
+            TOBATheme.BatakGold,
+            new Vector2(850f, 90f),
+            new Vector2(0f, -350f)
+        );
+
+        if (!string.IsNullOrWhiteSpace(newTitle))
         {
             CreateLabel(
-                card.transform,
-                "NewTitleLabel",
-                "GELAR BARU",
-                23,
-                TOBATheme.TextGold,
-                new Vector2(650, 38),
-                new Vector2(0, -110)
-            );
-
-            CreateLabel(
-                card.transform,
+                overlay.transform,
                 "NewTitle",
                 newTitle,
-                36,
+                32,
                 TOBATheme.TextLight,
-                new Vector2(670, 65),
-                new Vector2(0, -150)
+                new Vector2(850f, 60f),
+                new Vector2(0f, -415f)
             );
         }
 
-        // DIVIDER
-        CreatePanel(
-            card.transform,
-            "RewardDivider",
-            TOBATheme.BatakGold,
-            new Vector2(550, 3),
-            new Vector2(0, -205)
-        );
-
-        // XP REWARD
         CreateLabel(
-            card.transform,
-            "BonusXP",
-            "+50 BONUS XP",
-            38,
+            overlay.transform,
+            "DismissInstruction",
+            "KETUK DI MANA SAJA UNTUK MENUTUP",
+            25,
             TOBATheme.TextLight,
-            new Vector2(650, 65),
-            new Vector2(0, -240)
+            new Vector2(900f, 55f),
+            new Vector2(0f, -500f)
         );
 
-        // CONTINUE BUTTON
-        GameObject btnOk = UIBuilder.CreateButton(
-            card.transform,
-            "BtnContinue",
-            "LANJUTKAN",
-            new Vector2(550, 100),
-            TOBATheme.BatakGold,
-            () =>
+        overlay.transform.SetAsLastSibling();
+
+        // =================================================
+        // SOUND AND HAPTIC
+        // =================================================
+
+        SoundManager.Instance?.PlaySFX("sfx_levelup");
+
+        HapticManager.Instance?.Vibrate(
+            HapticType.Success
+        );
+
+        // =================================================
+        // VISUAL EFFECT COROUTINES
+        // =================================================
+
+        if (ScreenManager.Instance != null)
+        {
+            ScreenManager.Instance.StartCoroutine(
+                RotateRays(rays.transform)
+            );
+
+            ScreenManager.Instance.StartCoroutine(
+                PulseGlow(glow.transform)
+            );
+        }
+
+        // =================================================
+        // TAP ANYWHERE TO CLOSE
+        // =================================================
+
+        bool closed = false;
+
+        dismissButton.onClick.AddListener(() =>
+        {
+            if (closed)
+                return;
+
+            closed = true;
+
+            if (use3D && homeCharacter3D != null)
             {
-                Object.Destroy(overlay);
+                // Kembalikan Ucok ke posisi Home.
+                homeCharacter3D.RestoreParent();
+
+                // Kembali ke animasi Idle.
+                homeCharacter3D.PlayIdle();
             }
-        );
+            else if (homeCharacterVisual != null)
+            {
+                RestoreVisual(
+                    homeCharacterVisual,
+                    snapshot
+                );
+            }
 
-        RectTransform btnRect =
-            btnOk.GetComponent<RectTransform>();
+            UnityEngine.Object.Destroy(overlay);
+        });
 
-        btnRect.anchorMin = new Vector2(0.5f, 0.5f);
-        btnRect.anchorMax = new Vector2(0.5f, 0.5f);
-        btnRect.anchoredPosition = new Vector2(0, -310);
+        while (overlay != null)
+            yield return null;
 
-        Image btnImage = btnOk.GetComponent<Image>();
-
-        if (btnImage != null)
-            btnImage.color = TOBATheme.BatakGold;
-
-        AddOutline(btnOk, TOBATheme.WoodLight, 3f);
-
-        TextMeshProUGUI btnLabel =
-            btnOk.GetComponentInChildren<TextMeshProUGUI>();
-
-        if (btnLabel != null)
-        {
-            btnLabel.text = "LANJUTKAN";
-            btnLabel.color = TOBATheme.WoodDark;
-            btnLabel.fontStyle = FontStyles.Bold;
-            btnLabel.fontSize = 34;
-            btnLabel.alignment = TextAlignmentOptions.Center;
-        }
-
-        // ANIMATION
-        yield return UIBuilder.AnimateScaleIn(card.transform, 0.35f);
-
-        // GORGA CONFETTI
-        for (int i = 0; i < 12; i++)
-        {
-            SpawnConfetti(overlay.transform);
-
-            yield return new WaitForSecondsRealtime(0.07f);
-        }
+        isShowing = false;
     }
 
-    // ==========================================
-    // UI HELPERS
-    // ==========================================
+    // =====================================================
+    // MOVE 2D CHARACTER
+    // =====================================================
 
-    static GameObject CreatePanel(
-        Transform parent,
-        string name,
-        Color color,
+    private static VisualSnapshot MoveVisualToOverlay(
+        Transform visual,
+        Transform overlay,
         Vector2 size,
         Vector2 position)
     {
-        GameObject obj = UIBuilder.CreatePanelSized(
-            parent, name, color, size, position
+        if (visual == null || overlay == null)
+            return null;
+
+        VisualSnapshot snapshot =
+            new VisualSnapshot();
+
+        snapshot.parent = visual.parent;
+        snapshot.rect =
+            visual.GetComponent<RectTransform>();
+
+        snapshot.localScale = visual.localScale;
+        snapshot.localEulerAngles =
+            visual.localEulerAngles;
+
+        snapshot.image = visual.GetComponent<Image>();
+
+        if (snapshot.image != null)
+        {
+            snapshot.imageRaycastTarget =
+                snapshot.image.raycastTarget;
+
+            snapshot.image.raycastTarget = false;
+        }
+
+        if (snapshot.rect != null)
+        {
+            snapshot.anchorMin = snapshot.rect.anchorMin;
+            snapshot.anchorMax = snapshot.rect.anchorMax;
+            snapshot.pivot = snapshot.rect.pivot;
+            snapshot.sizeDelta = snapshot.rect.sizeDelta;
+            snapshot.anchoredPosition =
+                snapshot.rect.anchoredPosition;
+        }
+
+        visual.SetParent(overlay, false);
+
+        if (snapshot.rect != null)
+        {
+            snapshot.rect.anchorMin =
+                snapshot.rect.anchorMax =
+                new Vector2(0.5f, 0.5f);
+
+            snapshot.rect.pivot =
+                new Vector2(0.5f, 0.5f);
+
+            snapshot.rect.sizeDelta = size;
+            snapshot.rect.anchoredPosition = position;
+        }
+
+        visual.localScale = Vector3.one;
+        visual.localEulerAngles = Vector3.zero;
+
+        return snapshot;
+    }
+
+    // =====================================================
+    // RESTORE 2D CHARACTER
+    // =====================================================
+
+    private static void RestoreVisual(
+        Transform visual,
+        VisualSnapshot snapshot)
+    {
+        if (visual == null ||
+            snapshot == null ||
+            snapshot.parent == null)
+            return;
+
+        visual.SetParent(snapshot.parent, false);
+
+        if (snapshot.rect != null)
+        {
+            snapshot.rect.anchorMin = snapshot.anchorMin;
+            snapshot.rect.anchorMax = snapshot.anchorMax;
+            snapshot.rect.pivot = snapshot.pivot;
+            snapshot.rect.sizeDelta = snapshot.sizeDelta;
+
+            snapshot.rect.anchoredPosition =
+                snapshot.anchoredPosition;
+        }
+
+        visual.localScale = snapshot.localScale;
+        visual.localEulerAngles =
+            snapshot.localEulerAngles;
+
+        if (snapshot.image != null)
+        {
+            snapshot.image.raycastTarget =
+                snapshot.imageRaycastTarget;
+        }
+    }
+
+    // =====================================================
+    // IMAGE HELPER
+    // =====================================================
+
+    private static GameObject CreateImage(
+        Transform parent,
+        string name,
+        Sprite sprite,
+        Vector2 size,
+        Vector2 position,
+        Color color)
+    {
+        GameObject obj = new GameObject(
+            name,
+            typeof(RectTransform),
+            typeof(Image)
         );
+
+        obj.transform.SetParent(parent, false);
+
+        RectTransform rt =
+            obj.GetComponent<RectTransform>();
+
+        rt.anchorMin = rt.anchorMax =
+            new Vector2(0.5f, 0.5f);
+
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = position;
 
         Image image = obj.GetComponent<Image>();
 
-        if (image != null)
-            image.raycastTarget = false;
+        image.sprite = sprite;
+        image.color = color;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
 
         return obj;
     }
 
-    static GameObject CreateLabel(
+    // =====================================================
+    // TEXT HELPER
+    // =====================================================
+
+    private static GameObject CreateLabel(
         Transform parent,
         string name,
         string value,
@@ -293,11 +549,10 @@ public static class LevelUpPopup
 
         if (tmp != null)
         {
-            tmp.fontSize = fontSize;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.enableAutoSizing = true;
-            tmp.fontSizeMin = fontSize * 0.75f;
+            tmp.fontSizeMin = fontSize * 0.7f;
             tmp.fontSizeMax = fontSize;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.raycastTarget = false;
@@ -307,86 +562,246 @@ public static class LevelUpPopup
         return obj;
     }
 
-    static void AddOutline(
-        GameObject obj,
-        Color color,
-        float thickness)
+    // =====================================================
+    // GLOW SPRITE
+    // =====================================================
+
+    private static Sprite GetGlowSprite()
     {
-        Outline outline = obj.GetComponent<Outline>();
+        if (glowSprite != null)
+            return glowSprite;
 
-        if (outline == null)
-            outline = obj.AddComponent<Outline>();
+        const int size = 256;
 
-        outline.effectColor = color;
-        outline.effectDistance =
-            new Vector2(thickness, thickness);
-
-        outline.useGraphicAlpha = true;
-    }
-
-    // ==========================================
-    // GORGA GEOMETRIC DECORATION
-    // ==========================================
-
-    static void CreateDiamond(
-        Transform parent,
-        Vector2 position,
-        float size,
-        Color color)
-    {
-        GameObject diamond = CreatePanel(
-            parent,
-            "GorgaDiamond",
-            color,
-            new Vector2(size, size),
-            position
+        Texture2D texture = new Texture2D(
+            size,
+            size,
+            TextureFormat.RGBA32,
+            false
         );
 
-        RectTransform rect =
-            diamond.GetComponent<RectTransform>();
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
 
-        rect.localRotation =
-            Quaternion.Euler(0, 0, 45f);
-    }
-
-    // ==========================================
-    // PROCEDURAL CONFETTI
-    // ==========================================
-
-    static void SpawnConfetti(Transform parent)
-    {
-        Color[] palette =
+        for (int y = 0; y < size; y++)
         {
-            TOBATheme.BatakGold,
-            TOBATheme.Error,
-            TOBATheme.TextLight,
-            TOBATheme.ForestGreen,
-            TOBATheme.WoodLight
-        };
+            for (int x = 0; x < size; x++)
+            {
+                float dx =
+                    (x + 0.5f - size * 0.5f) /
+                    (size * 0.5f);
 
-        Color color = palette[
-            Random.Range(0, palette.Length)
-        ];
+                float dy =
+                    (y + 0.5f - size * 0.5f) /
+                    (size * 0.5f);
 
-        float size = Random.Range(10f, 19f);
+                float radius = Mathf.Sqrt(
+                    dx * dx + dy * dy
+                );
 
-        GameObject particle = CreatePanel(
-            parent,
-            "GorgaConfetti",
-            color,
-            new Vector2(size, size),
-            new Vector2(
-                Random.Range(-340f, 340f),
-                Random.Range(-120f, 380f)
-            )
+                float alpha = Mathf.Pow(
+                    Mathf.Clamp01(1f - radius),
+                    2.2f
+                );
+
+                texture.SetPixel(
+                    x,
+                    y,
+                    new Color(1f, 1f, 1f, alpha)
+                );
+            }
+        }
+
+        texture.Apply();
+
+        glowSprite = Sprite.Create(
+            texture,
+            new Rect(0, 0, size, size),
+            new Vector2(0.5f, 0.5f),
+            100f
         );
 
-        RectTransform rect =
-            particle.GetComponent<RectTransform>();
+        return glowSprite;
+    }
 
-        rect.localRotation =
-            Quaternion.Euler(0, 0, Random.Range(0f, 90f));
+    // =====================================================
+    // ROTATING RAY SPRITE
+    // =====================================================
 
-        Object.Destroy(particle, 1.8f);
+    private static Sprite GetRaySprite()
+    {
+        if (raySprite != null)
+            return raySprite;
+
+        const int size = 256;
+        const int rayCount = 16;
+
+        float rayStep = 360f / rayCount;
+
+        Texture2D texture = new Texture2D(
+            size,
+            size,
+            TextureFormat.RGBA32,
+            false
+        );
+
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx =
+                    (x + 0.5f - size * 0.5f) /
+                    (size * 0.5f);
+
+                float dy =
+                    (y + 0.5f - size * 0.5f) /
+                    (size * 0.5f);
+
+                float radius = Mathf.Sqrt(
+                    dx * dx + dy * dy
+                );
+
+                if (radius > 1f)
+                {
+                    texture.SetPixel(
+                        x,
+                        y,
+                        Color.clear
+                    );
+
+                    continue;
+                }
+
+                float angle =
+                    Mathf.Atan2(dy, dx) *
+                    Mathf.Rad2Deg;
+
+                float nearestAngle =
+                    Mathf.Round(angle / rayStep) *
+                    rayStep;
+
+                float delta = Mathf.Abs(
+                    Mathf.DeltaAngle(
+                        angle,
+                        nearestAngle
+                    )
+                );
+
+                float ray = 1f - Mathf.SmoothStep(
+                    3f,
+                    10f,
+                    delta
+                );
+
+                float innerFade = Mathf.SmoothStep(
+                    0.05f,
+                    0.20f,
+                    radius
+                );
+
+                float outerFade = 1f - Mathf.SmoothStep(
+                    0.75f,
+                    1f,
+                    radius
+                );
+
+                float alpha =
+                    ray *
+                    innerFade *
+                    outerFade *
+                    0.85f;
+
+                texture.SetPixel(
+                    x,
+                    y,
+                    new Color(1f, 1f, 1f, alpha)
+                );
+            }
+        }
+
+        texture.Apply();
+
+        raySprite = Sprite.Create(
+            texture,
+            new Rect(0, 0, size, size),
+            new Vector2(0.5f, 0.5f),
+            100f
+        );
+
+        return raySprite;
+    }
+
+    // =====================================================
+    // ROTATE RAYS
+    // =====================================================
+
+    private static IEnumerator RotateRays(
+        Transform target)
+    {
+        while (target != null)
+        {
+            target.Rotate(
+                0f,
+                0f,
+                -22f * Time.unscaledDeltaTime
+            );
+
+            yield return null;
+        }
+    }
+
+    // =====================================================
+    // PULSE GLOW
+    // =====================================================
+
+    private static IEnumerator PulseGlow(
+        Transform target)
+    {
+        while (target != null)
+        {
+            float scale =
+                1f +
+                Mathf.Sin(Time.unscaledTime * 2.2f) *
+                0.045f;
+
+            target.localScale =
+                Vector3.one * scale;
+
+            yield return null;
+        }
+    }
+
+    // =====================================================
+    // BUTET 2D PULSE
+    // =====================================================
+
+    private static IEnumerator PulseSprite(
+        Transform target,
+        Transform popupParent)
+    {
+        if (target == null)
+            yield break;
+
+        Vector3 baseScale = target.localScale;
+        float elapsed = 0f;
+
+        while (target != null &&
+               target.parent == popupParent)
+        {
+            elapsed += Time.unscaledDeltaTime;
+
+            float scale =
+                1f +
+                Mathf.Sin(elapsed * 3f) *
+                0.035f;
+
+            target.localScale =
+                baseScale * scale;
+
+            yield return null;
+        }
     }
 }

@@ -15,6 +15,8 @@ public class MainMenuScreen : BaseScreen
 
     // Karakter player dari backend
     private int selectedCharacterID = 1;
+    private Character3DView homeCharacter3DView;
+    private Transform homeCharacterVisual;
 
     // Referensi footer
     private GameObject footerGO;
@@ -30,6 +32,10 @@ public class MainMenuScreen : BaseScreen
 
     public override void Show()
     {
+        selectedCharacterID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
         SetBackground(TOBATheme.BGDark);
 
         // ============================================================
@@ -1302,10 +1308,118 @@ public class MainMenuScreen : BaseScreen
     // ============================================================
 
  
+
 void CreateCharacterDecoration()
 {
-    RefreshCharacterDecoration(true);
+    Transform existing =
+        screenObj.transform.Find("CharacterDecoration");
+
+    if (existing != null)
+        UnityEngine.Object.Destroy(existing.gameObject);
+
+    homeCharacter3DView = null;
+    homeCharacterVisual = null;
+
+    // =====================================================
+    // UCOK 3D
+    // =====================================================
+
+    if (selectedCharacterID == 1)
+    {
+        Character3DView candidate =
+            Character3DView.Create(
+                screenObj.transform,
+                "CharacterDecoration"
+            );
+
+        if (candidate != null && candidate.IsReady)
+        {
+            homeCharacter3DView = candidate;
+            homeCharacterVisual = candidate.transform;
+
+            RectTransform rt =
+                candidate.GetComponent<RectTransform>();
+
+            rt.anchorMin = rt.anchorMax =
+                new Vector2(0f, 0.17f);
+
+            rt.pivot = Vector2.zero;
+            rt.sizeDelta = new Vector2(180f, 275f);
+            rt.anchoredPosition = new Vector2(20f, -78f);
+
+            candidate.PlayIdle();
+
+            candidate.transform.SetAsLastSibling();
+
+            if (ScreenManager.Instance != null)
+            {
+                ScreenManager.Instance.StartCoroutine(
+                    FloatCharacter(candidate.transform)
+                );
+            }
+
+            return;
+        }
+
+        if (candidate != null)
+        {
+            UnityEngine.Object.Destroy(
+                candidate.gameObject
+            );
+        }
+    }
+
+    // =====================================================
+    // BUTET 2D / FALLBACK UCOK
+    // =====================================================
+
+    string path = selectedCharacterID == 2
+        ? "gambar/butet_berpikir"
+        : "gambar/ucok_berpikir";
+
+    Sprite character = LoadSpriteFlexible(path);
+
+    if (character == null)
+        return;
+
+    GameObject obj = UIBuilder.CreateImage(
+        screenObj.transform,
+        "CharacterDecoration",
+        character,
+        new Vector2(180f, 275f),
+        new Vector2(-430f, -575f)
+    );
+
+    Image image = obj.GetComponent<Image>();
+
+    if (image != null)
+    {
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+    }
+
+    RectTransform decoRt =
+        obj.GetComponent<RectTransform>();
+
+    decoRt.anchorMin = decoRt.anchorMax =
+        new Vector2(0f, 0.17f);
+
+    decoRt.pivot = Vector2.zero;
+    decoRt.sizeDelta = new Vector2(180f, 275f);
+    decoRt.anchoredPosition = new Vector2(20f, -78f);
+
+    homeCharacterVisual = obj.transform;
+
+    obj.transform.SetAsLastSibling();
+
+    if (ScreenManager.Instance != null)
+    {
+        ScreenManager.Instance.StartCoroutine(
+            FloatCharacter(obj.transform)
+        );
+    }
 }
+
 
 void RefreshCharacterDecoration(bool force = false)
 {
@@ -1445,18 +1559,22 @@ void SetCharacterDecorationLayout(RectTransform decoRt)
     // ============================================================
 
     
+
 void UpdateCharacterVisuals()
 {
-    bool isButet =
-        selectedCharacterID == 2;
+    bool isButet = selectedCharacterID == 2;
 
-    string characterSpritePath =
-        isButet ? "char_butet" : "char_ucok";
+    string characterSpritePath = isButet
+        ? "char_butet"
+        : "char_ucok";
 
     Sprite characterSprite =
         LoadSpriteFlexible(characterSpritePath);
 
+    // =====================================================
     // 1. HEADER AVATAR
+    // =====================================================
+
     Transform avatar =
         screenObj.transform.Find(
             "Header/ProfileAvatar/AvatarMask/Character"
@@ -1473,10 +1591,16 @@ void UpdateCharacterVisuals()
         }
     }
 
-    // 2. KARAKTER UTAMA HOME
-    RefreshCharacterDecoration();
+    // =====================================================
+    // 2. HOME CHARACTER
+    // =====================================================
 
-    // 3. FOOTER PROFIL
+    CreateCharacterDecoration();
+
+    // =====================================================
+    // 3. PROFILE TAB FOOTER
+    // =====================================================
+
     if (footerGO != null)
     {
         FooterNavbar.SetProfileCharacter(
@@ -1484,9 +1608,8 @@ void UpdateCharacterVisuals()
             selectedCharacterID
         );
     }
-
-    // MenuIcon_Profil tetap menggunakan icon lama.
 }
+
 
 
 
@@ -1652,41 +1775,40 @@ void UpdateCharacterVisuals()
     // FLOAT CHARACTER
     // ============================================================
 
-    IEnumerator FloatCharacter(
-        Transform target)
+    IEnumerator FloatCharacter(Transform target)
     {
         if (target == null)
             yield break;
 
-        Vector3 origin =
-            target.localPosition;
-
-        float phase =
-            0f;
+        Vector3 origin = target.localPosition;
+        float phase = 0f;
 
         while (target != null)
         {
-            phase +=
-                Time.deltaTime *
-                0.65f;
+            if (screenObj == null)
+                yield break;
 
-            target.localPosition =
-                new Vector3(
-                    origin.x,
-                    origin.y +
-                    Mathf.Sin(phase) *
-                    4f,
-                    origin.z
-                );
+            // Jangan mengganggu karakter ketika dipindahkan
+            // dari Home menuju Level Up Popup.
+            if (target.parent != screenObj.transform)
+            {
+                yield return null;
+                continue;
+            }
 
-            target.localEulerAngles =
-                new Vector3(
-                    0f,
-                    0f,
-                    Mathf.Sin(
-                        phase * 0.8f
-                    ) * 0.8f
-                );
+            phase += Time.deltaTime * 0.65f;
+
+            target.localPosition = new Vector3(
+                origin.x,
+                origin.y + Mathf.Sin(phase) * 4f,
+                origin.z
+            );
+
+            target.localEulerAngles = new Vector3(
+                0f,
+                0f,
+                Mathf.Sin(phase * 0.8f) * 0.8f
+            );
 
             yield return null;
         }
@@ -1799,6 +1921,22 @@ void UpdateCharacterVisuals()
     // FETCH PROFILE
     // ============================================================
 
+    private void ShowPendingLevelUp()
+    {
+        if (screenObj == null ||
+            ScreenManager.Instance == null)
+            return;
+
+        // Pastikan popup hanya muncul pada Home.
+        if (ScreenManager.Instance.GetCurrentScreenName() != "MainMenu")
+            return;
+
+        LevelUpPopup.ShowPendingOnHome(
+            screenObj.transform,
+            homeCharacter3DView,
+            homeCharacterVisual
+        );
+    }
     void FetchProfile()
     {
         int playerID =
@@ -1806,8 +1944,11 @@ void UpdateCharacterVisuals()
                 "PlayerID"
             );
 
-        if (playerID == 0)
+        if (playerID == 0 || APIManager.Instance == null)
+        {
+            ShowPendingLevelUp();
             return;
+        }
 
 
         APIManager.Instance.GetRequest(
@@ -1836,9 +1977,11 @@ void UpdateCharacterVisuals()
                     Debug.LogWarning(
                         "[MainMenu] Gagal membaca response profil: " + ex.Message
                     );
+                    ShowPendingLevelUp();
 
                     if (nameTxt != null)
                         nameTxt.text = "OFFLINE";
+                    ShowPendingLevelUp();
 
                     return;
                 }
@@ -1846,9 +1989,11 @@ void UpdateCharacterVisuals()
                 if (res == null)
                 {
                     Debug.LogWarning("[MainMenu] Data profil tidak tersedia.");
+                    ShowPendingLevelUp();
 
                     if (nameTxt != null)
                         nameTxt.text = "OFFLINE";
+                    ShowPendingLevelUp();
 
                     return;
                 }
@@ -1936,8 +2081,13 @@ void UpdateCharacterVisuals()
 
                 PlayerPrefs.SetInt(
                     "PlayerLevel",
-                    res.level
+                    Mathf.Max(1, res.level)
                 );
+
+                PlayerPrefs.Save();
+
+                // Home dan karakter sudah selesai diperbarui.
+                ShowPendingLevelUp();
             },
 
             (error) =>

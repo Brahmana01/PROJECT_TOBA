@@ -746,7 +746,6 @@ public class TriviaQuizScreen : BaseScreen
             ScreenManager.Instance.ChangeScreen(new TriviaMenuScreen(container));
     }
 
-
     private void CreateCharacter()
     {
         int charID = PlayerPrefs.GetInt(
@@ -760,7 +759,7 @@ public class TriviaQuizScreen : BaseScreen
             Character3DView candidate =
                 Character3DView.Create(
                     screenObj.transform,
-                    "Character3D"
+                    "TriviaQuizCharacter3D"
                 );
 
             if (candidate != null && candidate.IsReady)
@@ -770,36 +769,28 @@ public class TriviaQuizScreen : BaseScreen
                 RectTransform rt =
                     candidate.GetComponent<RectTransform>();
 
-                if (rt != null)
-                {
-                    rt.anchorMin = rt.anchorMax =
-                        new Vector2(0.5f, 0.5f);
+                rt.anchorMin = rt.anchorMax =
+                    new Vector2(0.5f, 0.5f);
 
-                    rt.pivot = new Vector2(0.5f, 0.5f);
-                    rt.sizeDelta = new Vector2(200f, 280f);
-                    rt.anchoredPosition =
-                        new Vector2(356f, -797f);
-                }
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(200f, 280f);
 
-                candidate.transform.SetAsLastSibling();
-                candidate.PlayThinking();
-
-                Debug.Log(
-                    "[Trivia] Ucok 3D berhasil ditampilkan."
+                rt.anchoredPosition = new Vector2(
+                    356f,
+                    -797f
                 );
+
+                candidate.PlayThinking();
+                candidate.transform.SetAsLastSibling();
 
                 return;
             }
 
             if (candidate != null)
                 UnityEngine.Object.Destroy(candidate.gameObject);
-
-            Debug.LogWarning(
-                "[Trivia] Ucok 3D belum siap. Menggunakan sprite fallback."
-            );
         }
 
-        // BUTET 2D / UCOK FALLBACK
+        // BUTET 2D / FALLBACK UCOK
         string path = charID == 1
             ? "gambar/ucok_berpikir"
             : "gambar/butet_berpikir";
@@ -815,24 +806,30 @@ public class TriviaQuizScreen : BaseScreen
 
         characterGO = UIBuilder.CreateImage(
             screenObj.transform,
-            "Character",
+            "TriviaCharacter",
             sp,
             new Vector2(200f, 280f),
             new Vector2(356f, -797f)
         );
 
-        Image characterImage = characterGO != null
-            ? characterGO.GetComponent<Image>()
-            : null;
+        Image image = characterGO.GetComponent<Image>();
 
-        if (characterImage != null)
-            characterImage.preserveAspect = true;
+        if (image != null)
+        {
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
     }
 
     private void SetCharacterExpression(bool correct)
     {
-        // UCOK 3D
-        if (character3DView != null &&
+        int charID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
+
+        if (charID == 1 &&
+            character3DView != null &&
             character3DView.IsReady)
         {
             if (correct)
@@ -843,34 +840,29 @@ public class TriviaQuizScreen : BaseScreen
             return;
         }
 
-        // BUTET 2D / UCOK FALLBACK
         if (characterGO == null)
             return;
-
-        int charID = PlayerPrefs.GetInt(
-            "SelectedCharacterID",
-            1
-        );
 
         string characterName =
             charID == 1 ? "ucok" : "butet";
 
-        Sprite sp =
-            TOBATheme.LoadSprite(
-                "gambar/" + characterName +
-                (correct ? "_senang" : "_salah")
-            ) ??
-            TOBATheme.LoadSprite(
+        Sprite sp = TOBATheme.LoadSprite(
+            "gambar/" + characterName +
+            (correct ? "_senang" : "_salah")
+        );
+
+        if (sp == null)
+        {
+            sp = TOBATheme.LoadSprite(
                 charID == 1 ? "char_ucok" : "char_butet"
             );
+        }
 
-        Image characterImage =
-            characterGO.GetComponent<Image>();
+        Image image = characterGO.GetComponent<Image>();
 
-        if (sp != null && characterImage != null)
-            characterImage.sprite = sp;
+        if (sp != null && image != null)
+            image.sprite = sp;
     }
-
 
     // ───────────────── FETCH SOAL ─────────────────
     private void FetchQuiz()
@@ -994,6 +986,31 @@ public class TriviaQuizScreen : BaseScreen
 
         isAnswered = false;
         currentIndex = index;
+
+        if (character3DView != null &&
+            character3DView.IsReady)
+        {
+            character3DView.PlayThinking();
+        }
+        else if (characterGO != null)
+        {
+            int charID = PlayerPrefs.GetInt(
+                "SelectedCharacterID",
+                1
+            );
+
+            string characterName =
+                charID == 1 ? "ucok" : "butet";
+
+            Sprite sp = TOBATheme.LoadSprite(
+                "gambar/" + characterName + "_berpikir"
+            );
+
+            Image image = characterGO.GetComponent<Image>();
+
+            if (sp != null && image != null)
+                image.sprite = sp;
+        }
 
         if (feedbackPanel != null)
         {
@@ -1254,6 +1271,7 @@ public class TriviaQuizScreen : BaseScreen
                         selectedIndex,
                         answer.correct_option_id
                     );
+                    SetCharacterExpression(answer.is_correct);
                     if (ScreenManager.Instance != null)
                     {
                         feedbackCoroutine = ScreenManager.Instance.StartCoroutine(

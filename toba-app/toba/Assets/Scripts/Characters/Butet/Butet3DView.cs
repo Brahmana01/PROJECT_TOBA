@@ -1,0 +1,540 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed class Butet3DView : MonoBehaviour
+{
+    private const string ConfigPath =
+        "Characters/Butet/Butet_3D_RuntimeConfig";
+
+    private RawImage output;
+    private RenderTexture renderTexture;
+
+    private GameObject characterRoot;
+    private GameObject thinkingCharacterRoot;
+    private GameObject cameraRoot;
+    private GameObject lightRoot;
+
+    private Camera renderCamera;
+    private Light renderLight;
+
+    private ButetCharacterRig characterRig;
+    private ButetCharacterRig thinkingCharacterRig;
+
+    private Transform originalParent;
+    private Vector2 originalAnchorMin;
+    private Vector2 originalAnchorMax;
+    private Vector2 originalPivot;
+    private Vector2 originalSize;
+    private Vector2 originalPosition;
+
+    private bool layoutSaved;
+
+    public bool IsReady =>
+        output != null &&
+        renderTexture != null &&
+        characterRoot != null &&
+        cameraRoot != null &&
+        renderCamera != null &&
+        renderLight != null &&
+        characterRig != null &&
+        characterRig.IsReady;
+
+    // =====================================================
+    // CREATE
+    // =====================================================
+
+    public static Butet3DView Create(
+        Transform parent,
+        string objectName)
+    {
+        if (parent == null)
+            return null;
+
+        GameObject host = new GameObject(
+            objectName,
+            typeof(RectTransform),
+            typeof(RawImage)
+        );
+
+        host.transform.SetParent(parent, false);
+
+        Butet3DView view =
+            host.AddComponent<Butet3DView>();
+
+        view.Initialize();
+
+        return view;
+    }
+
+    // =====================================================
+    // INITIALIZE
+    // =====================================================
+
+    private void Initialize()
+    {
+        output = GetComponent<RawImage>();
+
+        output.raycastTarget = false;
+        output.color = Color.white;
+
+        ButetCharacterConfig config =
+            Resources.Load<ButetCharacterConfig>(ConfigPath);
+
+        if (config == null || config.Prefab == null)
+        {
+            Debug.LogError(
+                "[Butet3D] Runtime Config atau Prefab tidak ditemukan."
+            );
+
+            output.color = Color.clear;
+            return;
+        }
+
+        float slot =
+            Mathf.Abs(GetInstanceID() % 1000) * 12f;
+
+        Vector3 origin = new Vector3(
+            10000f + slot,
+            10000f,
+            10000f
+        );
+
+        characterRoot = Instantiate(
+            config.Prefab,
+            origin,
+            Quaternion.identity
+        );
+
+        int layer =
+            LayerMask.NameToLayer("Character3D");
+
+        if (layer < 0)
+        {
+            Debug.LogError(
+                "[Butet3D] Layer Character3D belum dibuat."
+            );
+
+            output.color = Color.clear;
+            return;
+        }
+
+        SetLayerRecursively(characterRoot, layer);
+
+        characterRig =
+            characterRoot.GetComponent<ButetCharacterRig>();
+
+        if (characterRig == null)
+        {
+            characterRig =
+                characterRoot.GetComponentInChildren<ButetCharacterRig>(true);
+        }
+
+        if (characterRig == null || !characterRig.IsReady)
+        {
+            Debug.LogError(
+                "[Butet3D] ButetCharacterRig tidak ditemukan atau belum siap."
+            );
+
+            output.color = Color.clear;
+            return;
+        }
+
+        CreateRenderTexture();
+        CreateRenderCamera(layer);
+        CreateCharacterLight();
+
+        FitCamera(characterRoot);
+
+        output.texture = renderTexture;
+
+        characterRig.PlayIdle();
+    }
+
+    // =====================================================
+    // THINKING MODEL - LAZY LOADING
+    // =====================================================
+
+    private bool EnsureThinkingCharacter()
+    {
+        if (
+            thinkingCharacterRoot != null &&
+            thinkingCharacterRig != null &&
+            thinkingCharacterRig.IsReady
+        )
+        {
+            return true;
+        }
+
+        ButetCharacterConfig config =
+            Resources.Load<ButetCharacterConfig>(ConfigPath);
+
+        if (config == null || config.ThinkingPrefab == null)
+        {
+            Debug.LogError(
+                "[Butet3D] Thinking Prefab tidak ditemukan."
+            );
+
+            return false;
+        }
+
+        Vector3 origin =
+            characterRoot != null
+            ? characterRoot.transform.position
+            : Vector3.zero;
+
+        thinkingCharacterRoot = Instantiate(
+            config.ThinkingPrefab,
+            origin,
+            Quaternion.identity
+        );
+
+        int layer =
+            LayerMask.NameToLayer("Character3D");
+
+        if (layer < 0)
+            return false;
+
+        SetLayerRecursively(
+            thinkingCharacterRoot,
+            layer
+        );
+
+        thinkingCharacterRig =
+            thinkingCharacterRoot.GetComponent<ButetCharacterRig>();
+
+        if (thinkingCharacterRig == null)
+        {
+            thinkingCharacterRig =
+                thinkingCharacterRoot.GetComponentInChildren<ButetCharacterRig>(true);
+        }
+
+        if (
+            thinkingCharacterRig == null ||
+            !thinkingCharacterRig.IsReady
+        )
+        {
+            Debug.LogError(
+                "[Butet3D] Thinking Rig tidak ditemukan atau belum siap."
+            );
+
+            Destroy(thinkingCharacterRoot);
+            thinkingCharacterRoot = null;
+
+            return false;
+        }
+
+        // Thinking hanya dibuat ketika diperlukan.
+        thinkingCharacterRoot.SetActive(false);
+
+        return true;
+    }
+
+    // =====================================================
+    // RENDER TEXTURE
+    // =====================================================
+
+    private void CreateRenderTexture()
+    {
+        renderTexture = new RenderTexture(
+            512,
+            512,
+            16,
+            RenderTextureFormat.ARGB32
+        );
+
+        renderTexture.name =
+            "RT_Butet3D_" + GetInstanceID();
+
+        renderTexture.antiAliasing = 2;
+        renderTexture.filterMode = FilterMode.Bilinear;
+
+        renderTexture.Create();
+    }
+
+    // =====================================================
+    // RENDER CAMERA
+    // =====================================================
+
+    private void CreateRenderCamera(int layer)
+    {
+        cameraRoot = new GameObject(
+            "ButetRenderCamera_" + GetInstanceID()
+        );
+
+        renderCamera = cameraRoot.AddComponent<Camera>();
+
+        renderCamera.clearFlags =
+            CameraClearFlags.SolidColor;
+
+        renderCamera.backgroundColor =
+            new Color(0f, 0f, 0f, 0f);
+
+        renderCamera.orthographic = true;
+        renderCamera.orthographicSize = 1.3f;
+
+        renderCamera.cullingMask = 1 << layer;
+
+        renderCamera.nearClipPlane = 0.01f;
+        renderCamera.farClipPlane = 100f;
+
+        renderCamera.allowHDR = false;
+        renderCamera.allowMSAA = true;
+        renderCamera.useOcclusionCulling = false;
+
+        renderCamera.targetTexture = renderTexture;
+    }
+
+    // =====================================================
+    // CHARACTER LIGHT
+    // =====================================================
+
+    private void CreateCharacterLight()
+    {
+        lightRoot = new GameObject(
+            "ButetRenderLight_" + GetInstanceID()
+        );
+
+        renderLight = lightRoot.AddComponent<Light>();
+
+        renderLight.type = LightType.Directional;
+        renderLight.intensity = 1.2f;
+        renderLight.color = Color.white;
+        renderLight.shadows = LightShadows.None;
+    }
+
+    // =====================================================
+    // FIT CAMERA
+    // =====================================================
+
+    private void FitCamera(GameObject targetCharacter)
+    {
+        if (
+            targetCharacter == null ||
+            renderCamera == null ||
+            lightRoot == null
+        )
+        {
+            return;
+        }
+
+        Renderer[] renderers =
+            targetCharacter.GetComponentsInChildren<Renderer>(true);
+
+        if (renderers.Length == 0)
+            return;
+
+        Bounds bounds = renderers[0].bounds;
+
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+
+        Vector3 target =
+            bounds.center +
+            Vector3.up * (bounds.size.y * 0.04f);
+
+        renderCamera.orthographicSize =
+            Mathf.Max(
+                0.1f,
+                Mathf.Max(
+                    bounds.extents.y,
+                    bounds.extents.x
+                ) * 1.15f
+            );
+
+        float distance =
+            Mathf.Max(3f, bounds.size.magnitude * 1.5f);
+
+        renderCamera.transform.position =
+            target + Vector3.forward * distance;
+
+        renderCamera.transform.LookAt(target);
+
+        lightRoot.transform.position =
+            target + new Vector3(-2f, 3f, 4f);
+
+        lightRoot.transform.LookAt(target);
+    }
+
+    // =====================================================
+    // LAYER
+    // =====================================================
+
+    private static void SetLayerRecursively(
+        GameObject target,
+        int layer)
+    {
+        target.layer = layer;
+
+        foreach (Transform child in target.transform)
+        {
+            SetLayerRecursively(
+                child.gameObject,
+                layer
+            );
+        }
+    }
+
+    // =====================================================
+    // ACTIVATE NORMAL CHARACTER
+    // =====================================================
+
+    private void ActivateNormalCharacter()
+    {
+        if (thinkingCharacterRoot != null)
+            thinkingCharacterRoot.SetActive(false);
+
+        if (characterRoot != null)
+        {
+            characterRoot.SetActive(true);
+            FitCamera(characterRoot);
+        }
+    }
+
+    // =====================================================
+    // ANIMATIONS
+    // =====================================================
+
+    public void PlayIdle()
+    {
+        ActivateNormalCharacter();
+        characterRig?.PlayIdle();
+    }
+
+    public void PlayThinking()
+    {
+        if (!EnsureThinkingCharacter())
+        {
+            ActivateNormalCharacter();
+            characterRig?.PlayIdle();
+            return;
+        }
+
+        if (characterRoot != null)
+            characterRoot.SetActive(false);
+
+        thinkingCharacterRoot.SetActive(true);
+
+        FitCamera(thinkingCharacterRoot);
+
+        thinkingCharacterRig.PlayThinking();
+    }
+
+    public void PlayHappy()
+    {
+        ActivateNormalCharacter();
+        characterRig?.PlayHappy();
+    }
+
+    public void PlayWrong()
+    {
+        ActivateNormalCharacter();
+        characterRig?.PlayWrong();
+    }
+
+    public void PlayVictory()
+    {
+        ActivateNormalCharacter();
+        characterRig?.PlayVictory();
+    }
+
+    public void PlayLevelUp()
+    {
+        ActivateNormalCharacter();
+        characterRig?.PlayLevelUp();
+    }
+
+    // =====================================================
+    // MOVE TO POPUP
+    // =====================================================
+
+    public void MoveTo(
+        Transform newParent,
+        Vector2 size,
+        Vector2 position)
+    {
+        if (newParent == null)
+            return;
+
+        RectTransform rt =
+            GetComponent<RectTransform>();
+
+        if (rt == null)
+            return;
+
+        if (!layoutSaved)
+        {
+            originalParent = transform.parent;
+
+            originalAnchorMin = rt.anchorMin;
+            originalAnchorMax = rt.anchorMax;
+            originalPivot = rt.pivot;
+            originalSize = rt.sizeDelta;
+            originalPosition = rt.anchoredPosition;
+
+            layoutSaved = true;
+        }
+
+        transform.SetParent(newParent, false);
+
+        rt.anchorMin = rt.anchorMax =
+            new Vector2(0.5f, 0.5f);
+
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = position;
+
+        transform.SetAsLastSibling();
+    }
+
+    // =====================================================
+    // RESTORE HOME POSITION
+    // =====================================================
+
+    public void RestoreParent()
+    {
+        if (!layoutSaved || originalParent == null)
+            return;
+
+        transform.SetParent(originalParent, false);
+
+        RectTransform rt =
+            GetComponent<RectTransform>();
+
+        rt.anchorMin = originalAnchorMin;
+        rt.anchorMax = originalAnchorMax;
+        rt.pivot = originalPivot;
+        rt.sizeDelta = originalSize;
+        rt.anchoredPosition = originalPosition;
+
+        layoutSaved = false;
+        originalParent = null;
+    }
+
+    // =====================================================
+    // CLEANUP
+    // =====================================================
+
+    private void OnDestroy()
+    {
+        if (renderCamera != null)
+            renderCamera.targetTexture = null;
+
+        if (renderTexture != null)
+        {
+            renderTexture.Release();
+            Destroy(renderTexture);
+        }
+
+        if (cameraRoot != null)
+            Destroy(cameraRoot);
+
+        if (lightRoot != null)
+            Destroy(lightRoot);
+
+        if (characterRoot != null)
+            Destroy(characterRoot);
+
+        if (thinkingCharacterRoot != null)
+            Destroy(thinkingCharacterRoot);
+    }
+}

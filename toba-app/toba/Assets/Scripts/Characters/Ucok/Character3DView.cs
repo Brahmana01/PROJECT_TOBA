@@ -6,18 +6,31 @@ public sealed class Character3DView : MonoBehaviour
     private const string ConfigPath =
         "Characters/Ucok/Ucok_3D_RuntimeConfig";
 
+    private const string ThinkingConfigPath =
+        "Characters/Ucok/Ucok_Thinking_3D_RuntimeConfig";
+
     private RawImage output;
     private RenderTexture renderTexture;
 
     private GameObject characterRoot;
     private GameObject cameraRoot;
     private GameObject lightRoot;
+    private GameObject fillLightRoot;
 
     private Camera renderCamera;
-    private Light fillLight;
     private Light renderLight;
-    private GameObject fillLightRoot;
+    private Light fillLight;
+
     private UcokCharacterRig characterRig;
+
+    // Thinking is loaded only when PlayThinking() is first called.
+    private GameObject thinkingCharacterRoot;
+    private UcokCharacterRig thinkingCharacterRig;
+    private bool isThinkingActive;
+
+    public bool IsThinkingReady =>
+        thinkingCharacterRoot != null &&
+        thinkingCharacterRig != null;
 
     public bool IsReady =>
         output != null &&
@@ -26,6 +39,7 @@ public sealed class Character3DView : MonoBehaviour
         cameraRoot != null &&
         renderCamera != null &&
         renderLight != null &&
+        fillLight != null &&
         characterRig != null;
 
     private Transform originalParent;
@@ -34,7 +48,8 @@ public sealed class Character3DView : MonoBehaviour
     private Vector2 originalPivot;
     private Vector2 originalSize;
     private Vector2 originalPosition;
-
+    private Vector3 originalLocalScale;
+    private Vector3 originalLocalEulerAngles;
     private bool layoutSaved;
 
     public static Character3DView Create(
@@ -63,7 +78,6 @@ public sealed class Character3DView : MonoBehaviour
     private void Initialize()
     {
         output = GetComponent<RawImage>();
-
         output.raycastTarget = false;
         output.color = Color.white;
 
@@ -73,7 +87,7 @@ public sealed class Character3DView : MonoBehaviour
         if (config == null || config.Prefab == null)
         {
             Debug.LogError(
-                "[Ucok3D] Runtime config atau prefab tidak ditemukan."
+                "[Ucok3D] Runtime config atau prefab normal tidak ditemukan."
             );
             output.color = Color.clear;
             return;
@@ -101,6 +115,7 @@ public sealed class Character3DView : MonoBehaviour
             Debug.LogError(
                 "[Ucok3D] Layer Character3D belum dibuat."
             );
+            output.color = Color.clear;
             return;
         }
 
@@ -110,26 +125,117 @@ public sealed class Character3DView : MonoBehaviour
             characterRoot.GetComponent<UcokCharacterRig>();
 
         if (characterRig == null)
+        {
             characterRig =
                 characterRoot.GetComponentInChildren<UcokCharacterRig>(true);
+        }
 
         if (characterRig == null)
         {
             Debug.LogError(
-                "[Ucok3D] UcokCharacterRig tidak ditemukan."
+                "[Ucok3D] UcokCharacterRig pada prefab normal tidak ditemukan."
             );
+            output.color = Color.clear;
             return;
         }
 
         CreateRenderTexture();
         CreateRenderCamera(layer);
         CreateCharacterLight();
-
         FitCamera();
 
         output.texture = renderTexture;
+        isThinkingActive = false;
+
+        characterRoot.SetActive(true);
         characterRig.PlayIdle();
     }
+
+    // =========================================================
+    // LAZY LOAD THINKING MODEL
+    // =========================================================
+
+    private bool EnsureThinkingCharacter()
+    {
+        if (IsThinkingReady)
+            return true;
+
+        if (characterRoot == null || renderCamera == null)
+        {
+            Debug.LogError(
+                "[Ucok3D] Model normal atau kamera belum siap untuk memuat Thinking."
+            );
+            return false;
+        }
+
+        UcokCharacterConfig thinkingConfig =
+            Resources.Load<UcokCharacterConfig>(ThinkingConfigPath);
+
+        if (thinkingConfig == null || thinkingConfig.Prefab == null)
+        {
+            Debug.LogError(
+                "[Ucok3D] Thinking Runtime Config atau Prefab tidak ditemukan."
+            );
+            return false;
+        }
+
+        thinkingCharacterRoot = Instantiate(
+            thinkingConfig.Prefab,
+            characterRoot.transform.position,
+            characterRoot.transform.rotation
+        );
+
+        thinkingCharacterRoot.name = "Ucok_Thinking_RuntimeInstance";
+
+        int layer = LayerMask.NameToLayer("Character3D");
+
+        if (layer < 0)
+        {
+            Debug.LogError(
+                "[Ucok3D] Layer Character3D tidak ditemukan saat memuat Thinking."
+            );
+            Destroy(thinkingCharacterRoot);
+            thinkingCharacterRoot = null;
+            return false;
+        }
+
+        SetLayerRecursively(thinkingCharacterRoot, layer);
+
+        thinkingCharacterRig =
+            thinkingCharacterRoot.GetComponent<UcokCharacterRig>();
+
+        if (thinkingCharacterRig == null)
+        {
+            thinkingCharacterRig =
+                thinkingCharacterRoot.GetComponentInChildren<UcokCharacterRig>(true);
+        }
+
+        if (thinkingCharacterRig == null)
+        {
+            Debug.LogError(
+                "[Ucok3D] UcokCharacterRig pada prefab Thinking tidak ditemukan."
+            );
+            Destroy(thinkingCharacterRoot);
+            thinkingCharacterRoot = null;
+            return false;
+        }
+
+        // Aktifkan sebentar agar bounds Renderer Thinking terhitung,
+        // lalu sesuaikan kamera untuk kedua model dan sembunyikan lagi.
+        thinkingCharacterRoot.SetActive(true);
+        FitCamera();
+        thinkingCharacterRoot.SetActive(false);
+
+        Debug.Log(
+            "[Ucok3D] Model Thinking berhasil dimuat secara lazy loading."
+        );
+
+        return true;
+    }
+
+    // =========================================================
+    // RENDER TEXTURE AND CAMERA
+    // =========================================================
 
     private void CreateRenderTexture()
     {
@@ -145,7 +251,6 @@ public sealed class Character3DView : MonoBehaviour
 
         renderTexture.antiAliasing = 2;
         renderTexture.filterMode = FilterMode.Bilinear;
-
         renderTexture.Create();
     }
 
@@ -156,58 +261,57 @@ public sealed class Character3DView : MonoBehaviour
         );
 
         renderCamera = cameraRoot.AddComponent<Camera>();
-
-        renderCamera.clearFlags =
-            CameraClearFlags.SolidColor;
-
-        renderCamera.backgroundColor =
-            new Color(0f, 0f, 0f, 0f);
-
+        renderCamera.clearFlags = CameraClearFlags.SolidColor;
+        renderCamera.backgroundColor = new Color(0f, 0f, 0f, 0f);
         renderCamera.orthographic = true;
         renderCamera.orthographicSize = 1.3f;
-
         renderCamera.cullingMask = 1 << layer;
-
         renderCamera.nearClipPlane = 0.01f;
         renderCamera.farClipPlane = 100f;
-
         renderCamera.allowHDR = false;
         renderCamera.allowMSAA = true;
         renderCamera.useOcclusionCulling = false;
-
         renderCamera.targetTexture = renderTexture;
     }
 
+    // =========================================================
+    // CHARACTER LIGHTING
+    // =========================================================
 
     private void CreateCharacterLight()
     {
-        // KEY LIGHT: cahaya utama dari depan
+        // KEY LIGHT: cahaya utama dari depan.
         lightRoot = new GameObject(
             "UcokKeyLight_" + GetInstanceID()
         );
 
         renderLight = lightRoot.AddComponent<Light>();
-
         renderLight.type = LightType.Directional;
         renderLight.color = Color.white;
         renderLight.intensity = 1.8f;
         renderLight.shadows = LightShadows.None;
 
-        // FILL LIGHT: mengisi bagian yang gelap
+        // FILL LIGHT: mengisi bagian yang gelap.
         fillLightRoot = new GameObject(
             "UcokFillLight_" + GetInstanceID()
         );
 
         fillLight = fillLightRoot.AddComponent<Light>();
-
         fillLight.type = LightType.Directional;
         fillLight.color = new Color(0.85f, 0.90f, 1f);
         fillLight.intensity = 0.8f;
         fillLight.shadows = LightShadows.None;
     }
 
+    // =========================================================
+    // CAMERA FITTING
+    // =========================================================
+
     private void FitCamera()
     {
+        if (characterRoot == null || renderCamera == null)
+            return;
+
         Renderer[] renderers =
             characterRoot.GetComponentsInChildren<Renderer>(true);
 
@@ -218,6 +322,17 @@ public sealed class Character3DView : MonoBehaviour
 
         for (int i = 1; i < renderers.Length; i++)
             bounds.Encapsulate(renderers[i].bounds);
+
+        // Jika Thinking sudah dimuat, gabungkan bounds-nya
+        // agar kedua model memakai framing kamera yang sesuai.
+        if (thinkingCharacterRoot != null)
+        {
+            Renderer[] thinkingRenderers =
+                thinkingCharacterRoot.GetComponentsInChildren<Renderer>(true);
+
+            foreach (Renderer renderer in thinkingRenderers)
+                bounds.Encapsulate(renderer.bounds);
+        }
 
         Vector3 target =
             bounds.center +
@@ -237,13 +352,13 @@ public sealed class Character3DView : MonoBehaviour
 
         renderCamera.transform.LookAt(target);
 
-        // Key Light: dari depan kiri atas
+        // Key Light: depan kiri atas.
         lightRoot.transform.position =
             target + new Vector3(-2f, 3f, 4f);
 
         lightRoot.transform.LookAt(target);
 
-        // Fill Light: dari depan kanan
+        // Fill Light: depan kanan.
         fillLightRoot.transform.position =
             target + new Vector3(2f, 1.5f, 4f);
 
@@ -260,35 +375,72 @@ public sealed class Character3DView : MonoBehaviour
             SetLayerRecursively(child.gameObject, layer);
     }
 
+    // =========================================================
+    // CHARACTER SWITCHING
+    // =========================================================
+
+    private void ActivateNormalCharacter()
+    {
+        isThinkingActive = false;
+
+        if (characterRoot != null)
+            characterRoot.SetActive(true);
+
+        if (thinkingCharacterRoot != null)
+            thinkingCharacterRoot.SetActive(false);
+    }
+
     public void PlayIdle()
     {
+        ActivateNormalCharacter();
         characterRig?.PlayIdle();
     }
 
     public void PlayThinking()
     {
-        characterRig?.PlayThinking();
+        if (!EnsureThinkingCharacter())
+        {
+            ActivateNormalCharacter();
+            characterRig?.PlayIdle();
+            return;
+        }
+
+        isThinkingActive = true;
+
+        if (characterRoot != null)
+            characterRoot.SetActive(false);
+
+        thinkingCharacterRoot.SetActive(true);
+        thinkingCharacterRig.PlayThinking();
     }
 
     public void PlayHappy()
     {
+        ActivateNormalCharacter();
         characterRig?.PlayHappy();
     }
 
     public void PlayWrong()
     {
+        ActivateNormalCharacter();
         characterRig?.PlayWrong();
     }
 
     public void PlayVictory()
     {
+        ActivateNormalCharacter();
         characterRig?.PlayVictory();
     }
 
     public void PlayLevelUp()
     {
+        ActivateNormalCharacter();
         characterRig?.PlayLevelUp();
     }
+
+    // =========================================================
+    // UI LAYOUT TRANSFER
+    // =========================================================
 
     public void MoveTo(
         Transform newParent,
@@ -298,29 +450,34 @@ public sealed class Character3DView : MonoBehaviour
         if (newParent == null)
             return;
 
-        RectTransform rt = GetComponent<RectTransform>();
+        RectTransform rect = GetComponent<RectTransform>();
+
+        if (rect == null)
+            return;
 
         if (!layoutSaved)
         {
             originalParent = transform.parent;
-            originalAnchorMin = rt.anchorMin;
-            originalAnchorMax = rt.anchorMax;
-            originalPivot = rt.pivot;
-            originalSize = rt.sizeDelta;
-            originalPosition = rt.anchoredPosition;
-
+            originalAnchorMin = rect.anchorMin;
+            originalAnchorMax = rect.anchorMax;
+            originalPivot = rect.pivot;
+            originalSize = rect.sizeDelta;
+            originalPosition = rect.anchoredPosition;
+            originalLocalScale = transform.localScale;
+            originalLocalEulerAngles = transform.localEulerAngles;
             layoutSaved = true;
         }
 
         transform.SetParent(newParent, false);
 
-        rt.anchorMin = rt.anchorMax =
+        rect.anchorMin = rect.anchorMax =
             new Vector2(0.5f, 0.5f);
 
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = size;
-        rt.anchoredPosition = position;
-
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+        transform.localScale = Vector3.one;
+        transform.localEulerAngles = Vector3.zero;
         transform.SetAsLastSibling();
     }
 
@@ -331,17 +488,27 @@ public sealed class Character3DView : MonoBehaviour
 
         transform.SetParent(originalParent, false);
 
-        RectTransform rt = GetComponent<RectTransform>();
+        RectTransform rect = GetComponent<RectTransform>();
 
-        rt.anchorMin = originalAnchorMin;
-        rt.anchorMax = originalAnchorMax;
-        rt.pivot = originalPivot;
-        rt.sizeDelta = originalSize;
-        rt.anchoredPosition = originalPosition;
+        if (rect != null)
+        {
+            rect.anchorMin = originalAnchorMin;
+            rect.anchorMax = originalAnchorMax;
+            rect.pivot = originalPivot;
+            rect.sizeDelta = originalSize;
+            rect.anchoredPosition = originalPosition;
+        }
+
+        transform.localScale = originalLocalScale;
+        transform.localEulerAngles = originalLocalEulerAngles;
 
         layoutSaved = false;
         originalParent = null;
     }
+
+    // =========================================================
+    // ENABLE / DISABLE LIFECYCLE
+    // =========================================================
 
     private void OnEnable()
     {
@@ -354,8 +521,12 @@ public sealed class Character3DView : MonoBehaviour
         if (fillLight != null)
             fillLight.enabled = true;
 
+        // Pulihkan model yang terakhir aktif, bukan selalu model normal.
         if (characterRoot != null)
-            characterRoot.SetActive(true);
+            characterRoot.SetActive(!isThinkingActive);
+
+        if (thinkingCharacterRoot != null)
+            thinkingCharacterRoot.SetActive(isThinkingActive);
     }
 
     private void OnDisable()
@@ -371,7 +542,14 @@ public sealed class Character3DView : MonoBehaviour
 
         if (characterRoot != null)
             characterRoot.SetActive(false);
+
+        if (thinkingCharacterRoot != null)
+            thinkingCharacterRoot.SetActive(false);
     }
+
+    // =========================================================
+    // CLEANUP
+    // =========================================================
 
     private void OnDestroy()
     {
@@ -395,5 +573,8 @@ public sealed class Character3DView : MonoBehaviour
 
         if (characterRoot != null)
             Destroy(characterRoot);
+
+        if (thinkingCharacterRoot != null)
+            Destroy(thinkingCharacterRoot);
     }
 }

@@ -22,6 +22,15 @@ public static class UcokPrefabBuilder
     private const string ConfigPath =
         "Assets/Resources/Characters/Ucok/Ucok_3D_RuntimeConfig.asset";
 
+    private const string ThinkingModelPath =
+        "Assets/Characters/Ucok/Model/Ucok_Base_Rig_Thinking.fbx";
+
+    private const string ThinkingPrefabPath =
+        "Assets/Characters/Ucok/Prefabs/Ucok_Thinking_3D_Character.prefab";
+
+    private const string ThinkingConfigPath =
+        "Assets/Resources/Characters/Ucok/Ucok_Thinking_3D_RuntimeConfig.asset";
+
     [MenuItem("TOBA/Characters/Build Ucok Runtime Prefab")]
     public static void Build()
     {
@@ -155,6 +164,150 @@ public static class UcokPrefabBuilder
             "[UcokBuilder] BERHASIL! Prefab dan Runtime Config Ucok siap."
         );
     }
+
+
+
+    [MenuItem("TOBA/Characters/Build Ucok Thinking Runtime Prefab")]
+    public static void BuildThinking()
+    {
+        GameObject model =
+            AssetDatabase.LoadAssetAtPath<GameObject>(
+                ThinkingModelPath
+            );
+
+        RuntimeAnimatorController normal =
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                NormalControllerPath
+            );
+
+        RuntimeAnimatorController thinking =
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                ThinkingControllerPath
+            );
+
+        if (model == null || normal == null || thinking == null)
+        {
+            Debug.LogError(
+                "[UcokThinkingBuilder] Model atau Controller tidak ditemukan."
+            );
+            return;
+        }
+
+        Avatar avatar =
+            AssetDatabase.LoadAllAssetsAtPath(ThinkingModelPath)
+                .OfType<Avatar>()
+                .FirstOrDefault(a => a.isHuman);
+
+        if (avatar == null)
+        {
+            Debug.LogError(
+                "[UcokThinkingBuilder] Humanoid Avatar Thinking tidak ditemukan."
+            );
+            return;
+        }
+
+        if (!EnsureCharacterLayer())
+            return;
+
+        GameObject instance = Object.Instantiate(model);
+
+        instance.name = "Ucok_Thinking_3D_Character";
+
+        instance.transform.SetPositionAndRotation(
+            Vector3.zero,
+            Quaternion.identity
+        );
+
+        instance.transform.localScale = Vector3.one;
+
+        Animator animator =
+            instance.GetComponent<Animator>();
+
+        if (animator == null)
+        {
+            animator =
+                instance.GetComponentInChildren<Animator>(true);
+        }
+
+        if (animator == null)
+            animator = instance.AddComponent<Animator>();
+
+        animator.avatar = avatar;
+        animator.runtimeAnimatorController = thinking;
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        UcokCharacterRig rig =
+            instance.GetComponent<UcokCharacterRig>();
+
+        if (rig == null)
+            rig = instance.AddComponent<UcokCharacterRig>();
+
+        rig.Configure(animator, normal, thinking);
+
+        // Pastikan model Thinking menggunakan Controller Thinking.
+        animator.avatar = avatar;
+        animator.runtimeAnimatorController = thinking;
+
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(ThinkingPrefabPath)
+        );
+
+        GameObject prefab =
+            PrefabUtility.SaveAsPrefabAsset(
+                instance,
+                ThinkingPrefabPath,
+                out bool success
+            );
+
+        Object.DestroyImmediate(instance);
+
+        if (!success || prefab == null)
+        {
+            Debug.LogError(
+                "[UcokThinkingBuilder] Gagal membuat prefab."
+            );
+            return;
+        }
+
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(ThinkingConfigPath)
+        );
+
+        UcokCharacterConfig config =
+            AssetDatabase.LoadAssetAtPath<UcokCharacterConfig>(
+                ThinkingConfigPath
+            );
+
+        if (config == null)
+        {
+            config =
+                ScriptableObject.CreateInstance<UcokCharacterConfig>();
+
+            AssetDatabase.CreateAsset(config, ThinkingConfigPath);
+        }
+
+        SerializedObject serializedConfig =
+            new SerializedObject(config);
+
+        serializedConfig.FindProperty("prefab")
+            .objectReferenceValue = prefab;
+
+        serializedConfig.ApplyModifiedProperties();
+
+        EditorUtility.SetDirty(config);
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        Selection.activeObject = prefab;
+        EditorGUIUtility.PingObject(prefab);
+
+        Debug.Log(
+            "[UcokThinkingBuilder] BERHASIL! Prefab dan Runtime Config Thinking siap."
+        );
+    }
+
 
     private static bool EnsureCharacterLayer()
     {

@@ -22,6 +22,7 @@ public class QuizScreen : BaseScreen
     private GameObject feedbackPanel;
     private GameObject characterGO;
     private Character3DView character3DView;
+    private Butet3DView butet3DView;
     private GameObject exitDialog;
     private Image timerBg;
 
@@ -600,7 +601,6 @@ public class QuizScreen : BaseScreen
 
     // ───────────────── KARAKTER ─────────────────
 
-
     private void CreateCharacter()
     {
         int charID = PlayerPrefs.GetInt(
@@ -608,18 +608,18 @@ public class QuizScreen : BaseScreen
             1
         );
 
-        // UCOK MENGGUNAKAN MODEL 3D
-        if (charID == 1)
+        // BUTET 3D
+        if (charID != 1)
         {
-            Character3DView candidate =
-                Character3DView.Create(
+            Butet3DView candidate =
+                Butet3DView.Create(
                     screenObj.transform,
-                    "Character3D"
+                    "QuizButet3D"
                 );
 
             if (candidate != null && candidate.IsReady)
             {
-                character3DView = candidate;
+                butet3DView = candidate;
 
                 RectTransform rt =
                     candidate.GetComponent<RectTransform>();
@@ -631,16 +631,19 @@ public class QuizScreen : BaseScreen
 
                     rt.pivot = new Vector2(0.5f, 0.5f);
                     rt.sizeDelta = new Vector2(200f, 280f);
-                    rt.anchoredPosition =
-                        new Vector2(356f, -797f);
-                }
 
-                candidate.transform.SetAsLastSibling();
+                    rt.anchoredPosition = new Vector2(
+                        356f,
+                        -797f
+                    );
+                }
 
                 candidate.PlayThinking();
 
+                candidate.transform.SetAsLastSibling();
+
                 Debug.Log(
-                    "[Quiz] Ucok 3D berhasil ditampilkan."
+                    "[Quiz] Butet 3D berhasil ditampilkan."
                 );
 
                 return;
@@ -650,11 +653,11 @@ public class QuizScreen : BaseScreen
                 UnityEngine.Object.Destroy(candidate.gameObject);
 
             Debug.LogWarning(
-                "[Quiz] Ucok 3D belum siap. Menggunakan sprite fallback."
+                "[Quiz] Butet 3D gagal dimuat. Menggunakan sprite fallback."
             );
         }
 
-        // BUTET 2D / UCOK FALLBACK
+        // UCOK / FALLBACK 2D
         string path = charID == 1
             ? "gambar/ucok_berpikir"
             : "gambar/butet_berpikir";
@@ -672,7 +675,7 @@ public class QuizScreen : BaseScreen
             screenObj.transform,
             "Character",
             sp,
-            new Vector2(200f, 280f),
+            new Vector2(200, 280),
             new Vector2(356f, -797f)
         );
 
@@ -684,54 +687,46 @@ public class QuizScreen : BaseScreen
             characterImage.preserveAspect = true;
     }
 
+private void SetCharacterExpression(bool correct)
+{
+    int charID = PlayerPrefs.GetInt(
+        "SelectedCharacterID",
+        1
+    );
 
-
-    private void SetCharacterExpression(bool correct)
+    // BUTET 3D
+    if (charID != 1 && butet3DView != null)
     {
-        // UCOK 3D
-        if (character3DView != null &&
-            character3DView.IsReady)
-        {
-            if (correct)
-                character3DView.PlayHappy();
-            else
-                character3DView.PlayWrong();
+        if (correct)
+            butet3DView.PlayHappy();
+        else
+            butet3DView.PlayWrong();
 
-            return;
-        }
-
-        // BUTET 2D / UCOK FALLBACK
-        if (characterGO == null)
-            return;
-
-        int charID = PlayerPrefs.GetInt(
-            "SelectedCharacterID",
-            1
-        );
-
-        string characterName =
-            charID == 1 ? "ucok" : "butet";
-
-        Sprite sp =
-            TOBATheme.LoadSprite(
-                "gambar/" + characterName +
-                (correct ? "_senang" : "_salah")
-            ) ??
-            TOBATheme.LoadSprite(
-                charID == 1 ? "char_ucok" : "char_butet"
-            );
-
-        Image characterImage =
-            characterGO.GetComponent<Image>();
-
-        if (sp != null && characterImage != null)
-            characterImage.sprite = sp;
+        return;
     }
 
+    // FALLBACK 2D
+    if (characterGO == null)
+        return;
+
+    string b = charID == 1 ? "ucok" : "butet";
+
+    Sprite sp =
+        TOBATheme.LoadSprite(
+            "gambar/" + b +
+            (correct ? "_senang" : "_salah")
+        ) ??
+        TOBATheme.LoadSprite(
+            charID == 1 ? "char_ucok" : "char_butet"
+        );
+
+    Image characterImage = characterGO.GetComponent<Image>();
+
+    if (sp != null && characterImage != null)
+        characterImage.sprite = sp;
+}
 
     // ───────────────── FETCH QUIZ ─────────────────
-
-
     private void FetchQuiz()
     {
         if (!isScreenActive || screenObj == null)
@@ -912,27 +907,28 @@ public class QuizScreen : BaseScreen
                 UnityEngine.Object.Destroy(child.gameObject);
         }
 
-        // UCOK 3D kembali ke pose berpikir.
-        if (character3DView != null &&
-            character3DView.IsReady)
-        {
-            character3DView.PlayThinking();
-        }
-        else if (characterGO != null)
-        {
-            int charID = PlayerPrefs.GetInt(
-                "SelectedCharacterID",
-                1
-            );
 
-            string characterName =
-                charID == 1 ? "ucok" : "butet";
+        // Karakter kembali ke animasi Thinking.
+        int charID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
+
+        if (charID != 1 && butet3DView != null)
+        {
+            butet3DView.PlayThinking();
+        }
+        else
+        {
+            string characterName = charID == 1
+                ? "ucok"
+                : "butet";
 
             Sprite thinkSprite = TOBATheme.LoadSprite(
                 "gambar/" + characterName + "_berpikir"
             );
 
-            if (thinkSprite != null)
+            if (characterGO != null && thinkSprite != null)
             {
                 Image characterImage =
                     characterGO.GetComponent<Image>();
