@@ -34,6 +34,7 @@ public class AuthResponse
     public int xp;
     public int stars;
     public string title_name;
+    public int character_id;
     public PlayerData data; // fallback nested
 
     public int GetValidID() {
@@ -50,6 +51,17 @@ public class AuthResponse
         if (!string.IsNullOrEmpty(username)) return username;
         if (data != null && !string.IsNullOrEmpty(data.username)) return data.username;
         return "user_" + GetValidID();
+    }
+
+    public int GetValidCharacterID(int fallback = 1) {
+        if (character_id == 1 || character_id == 2)
+            return character_id;
+
+        if (data != null &&
+            (data.character_id == 1 || data.character_id == 2))
+            return data.character_id;
+
+        return fallback == 2 ? 2 : 1;
     }
 }
 

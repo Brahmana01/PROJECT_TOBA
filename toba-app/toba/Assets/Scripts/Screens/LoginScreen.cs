@@ -1813,6 +1813,12 @@ public class LoginScreen : BaseScreen
                         res.GetValidID()
                     );
 
+                    // Karakter akun dibaca dari response backend.
+                    PlayerPrefs.SetInt(
+                        "SelectedCharacterID",
+                        res.GetValidCharacterID(1)
+                    );
+
                     PlayerPrefs.SetInt(
                         "PlayerLevel",
                         res.level

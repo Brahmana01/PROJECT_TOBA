@@ -274,13 +274,21 @@ public class RegisterSummaryScreen : BaseScreen
         string username =
             authData.GetValidUsername();
 
+        int fallbackCharacterID =
+            PlayerPrefs.GetInt("Temp_CharID", 1);
+
+        int selectedCharacterID =
+            authData != null
+                ? authData.GetValidCharacterID(fallbackCharacterID)
+                : PlayerPrefs.GetInt(
+                    "SelectedCharacterID",
+                    fallbackCharacterID
+                );
+
         string character =
-            PlayerPrefs.GetInt(
-                "SelectedCharacterID",
-                1
-            ) == 1
-                ? "Ucok"
-                : "Butet";
+            selectedCharacterID == 2
+                ? "Butet"
+                : "Ucok";
 
         CreateDataRow(
             "Nama",
@@ -891,8 +899,10 @@ public class RegisterSummaryScreen : BaseScreen
             "RegisterName"
         );
 
+        // Pertahankan SelectedCharacterID untuk Home.
+        // Hanya hapus pilihan sementara setelah registrasi selesai.
         PlayerPrefs.DeleteKey(
-            "SelectedCharacterID"
+            "Temp_CharID"
         );
 
         PlayerPrefs.Save();

@@ -608,8 +608,55 @@ public class QuizScreen : BaseScreen
             1
         );
 
+        charID = charID == 2 ? 2 : 1;
+
+        // =====================================================
+        // UCOK 3D
+        // =====================================================
+
+        if (charID == 1)
+        {
+            Character3DView candidate =
+                Character3DView.Create(
+                    screenObj.transform,
+                    "QuizUcok3D"
+                );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                character3DView = candidate;
+
+                RectTransform rt =
+                    candidate.GetComponent<RectTransform>();
+
+                if (rt != null)
+                {
+                    rt.anchorMin = rt.anchorMax =
+                        new Vector2(0.5f, 0.5f);
+
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.sizeDelta = new Vector2(200f, 280f);
+                    rt.anchoredPosition = new Vector2(356f, -797f);
+                }
+
+                candidate.PlayThinking();
+                candidate.transform.SetAsLastSibling();
+
+                Debug.Log("[Quiz] Ucok 3D berhasil ditampilkan.");
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+
+            Debug.LogWarning("[Quiz] Ucok 3D gagal dimuat. Menggunakan sprite fallback.");
+        }
+
+        // =====================================================
         // BUTET 3D
-        if (charID != 1)
+        // =====================================================
+
+        if (charID == 2)
         {
             Butet3DView candidate =
                 Butet3DView.Create(
@@ -631,33 +678,26 @@ public class QuizScreen : BaseScreen
 
                     rt.pivot = new Vector2(0.5f, 0.5f);
                     rt.sizeDelta = new Vector2(200f, 280f);
-
-                    rt.anchoredPosition = new Vector2(
-                        356f,
-                        -797f
-                    );
+                    rt.anchoredPosition = new Vector2(356f, -797f);
                 }
 
                 candidate.PlayThinking();
-
                 candidate.transform.SetAsLastSibling();
 
-                Debug.Log(
-                    "[Quiz] Butet 3D berhasil ditampilkan."
-                );
-
+                Debug.Log("[Quiz] Butet 3D berhasil ditampilkan.");
                 return;
             }
 
             if (candidate != null)
                 UnityEngine.Object.Destroy(candidate.gameObject);
 
-            Debug.LogWarning(
-                "[Quiz] Butet 3D gagal dimuat. Menggunakan sprite fallback."
-            );
+            Debug.LogWarning("[Quiz] Butet 3D gagal dimuat. Menggunakan sprite fallback.");
         }
 
-        // UCOK / FALLBACK 2D
+        // =====================================================
+        // FALLBACK SPRITE
+        // =====================================================
+
         string path = charID == 1
             ? "gambar/ucok_berpikir"
             : "gambar/butet_berpikir";
@@ -675,7 +715,7 @@ public class QuizScreen : BaseScreen
             screenObj.transform,
             "Character",
             sp,
-            new Vector2(200, 280),
+            new Vector2(200f, 280f),
             new Vector2(356f, -797f)
         );
 
@@ -684,47 +724,109 @@ public class QuizScreen : BaseScreen
             : null;
 
         if (characterImage != null)
+        {
             characterImage.preserveAspect = true;
+            characterImage.raycastTarget = false;
+        }
     }
 
-private void SetCharacterExpression(bool correct)
-{
-    int charID = PlayerPrefs.GetInt(
-        "SelectedCharacterID",
-        1
-    );
-
-    // BUTET 3D
-    if (charID != 1 && butet3DView != null)
+    private void SetCharacterExpression(bool correct)
     {
-        if (correct)
-            butet3DView.PlayHappy();
-        else
-            butet3DView.PlayWrong();
-
-        return;
-    }
-
-    // FALLBACK 2D
-    if (characterGO == null)
-        return;
-
-    string b = charID == 1 ? "ucok" : "butet";
-
-    Sprite sp =
-        TOBATheme.LoadSprite(
-            "gambar/" + b +
-            (correct ? "_senang" : "_salah")
-        ) ??
-        TOBATheme.LoadSprite(
-            charID == 1 ? "char_ucok" : "char_butet"
+        int charID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
         );
 
-    Image characterImage = characterGO.GetComponent<Image>();
+        if (charID == 1 &&
+            character3DView != null &&
+            character3DView.IsReady)
+        {
+            if (correct)
+                character3DView.PlayHappy();
+            else
+                character3DView.PlayWrong();
 
-    if (sp != null && characterImage != null)
-        characterImage.sprite = sp;
-}
+            return;
+        }
+
+        if (charID == 2 &&
+            butet3DView != null &&
+            butet3DView.IsReady)
+        {
+            if (correct)
+                butet3DView.PlayHappy();
+            else
+                butet3DView.PlayWrong();
+
+            return;
+        }
+
+        if (characterGO == null)
+            return;
+
+        string characterName = charID == 2
+            ? "butet"
+            : "ucok";
+
+        Sprite sp =
+            TOBATheme.LoadSprite(
+                "gambar/" + characterName +
+                (correct ? "_senang" : "_salah")
+            ) ??
+            TOBATheme.LoadSprite(
+                charID == 2 ? "char_butet" : "char_ucok"
+            );
+
+        Image characterImage = characterGO.GetComponent<Image>();
+
+        if (sp != null && characterImage != null)
+            characterImage.sprite = sp;
+    }
+
+
+
+    private void PlayThinkingCharacter()
+    {
+        int charID = PlayerPrefs.GetInt(
+            "SelectedCharacterID",
+            1
+        );
+
+        if (charID == 1 &&
+            character3DView != null &&
+            character3DView.IsReady)
+        {
+            character3DView.PlayThinking();
+            return;
+        }
+
+        if (charID == 2 &&
+            butet3DView != null &&
+            butet3DView.IsReady)
+        {
+            butet3DView.PlayThinking();
+            return;
+        }
+
+        if (characterGO == null)
+            return;
+
+        string characterName = charID == 2
+            ? "butet"
+            : "ucok";
+
+        Sprite thinkingSprite = TOBATheme.LoadSprite(
+            "gambar/" + characterName + "_berpikir"
+        );
+
+        if (thinkingSprite != null)
+        {
+            Image image = characterGO.GetComponent<Image>();
+
+            if (image != null)
+                image.sprite = thinkingSprite;
+        }
+    }
 
     // ───────────────── FETCH QUIZ ─────────────────
     private void FetchQuiz()
@@ -908,35 +1010,8 @@ private void SetCharacterExpression(bool correct)
         }
 
 
-        // Karakter kembali ke animasi Thinking.
-        int charID = PlayerPrefs.GetInt(
-            "SelectedCharacterID",
-            1
-        );
-
-        if (charID != 1 && butet3DView != null)
-        {
-            butet3DView.PlayThinking();
-        }
-        else
-        {
-            string characterName = charID == 1
-                ? "ucok"
-                : "butet";
-
-            Sprite thinkSprite = TOBATheme.LoadSprite(
-                "gambar/" + characterName + "_berpikir"
-            );
-
-            if (characterGO != null && thinkSprite != null)
-            {
-                Image characterImage =
-                    characterGO.GetComponent<Image>();
-
-                if (characterImage != null)
-                    characterImage.sprite = thinkSprite;
-            }
-        }
+        // Kembalikan karakter ke animasi Thinking.
+        PlayThinkingCharacter();
 
         string[] labels = { "A", "B", "C", "D" };
         int count = Mathf.Min(q.options.Count, 4);

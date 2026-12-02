@@ -1799,6 +1799,16 @@ public class RegisterPinScreen : BaseScreen
                         res.GetValidID()
                     );
 
+                    // Simpan karakter yang dipilih sebelum masuk ke ringkasan.
+                    // Fallback ke Temp_CharID menjaga kompatibilitas dengan backend lama.
+                    int savedCharacterID =
+                        res.GetValidCharacterID(characterID);
+
+                    PlayerPrefs.SetInt(
+                        "SelectedCharacterID",
+                        savedCharacterID
+                    );
+
                     PlayerPrefs.SetInt(
                         "PlayerLevel",
                         1

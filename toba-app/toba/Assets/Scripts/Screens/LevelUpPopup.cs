@@ -85,6 +85,7 @@ public static class LevelUpPopup
     public static void ShowPendingOnHome(
         Transform homeParent,
         Character3DView homeCharacter3D,
+        Butet3DView homeButet3D,
         Transform homeCharacterVisual)
     {
         if (homeParent == null ||
@@ -115,8 +116,23 @@ public static class LevelUpPopup
                 level,
                 title,
                 homeCharacter3D,
+                homeButet3D,
                 homeCharacterVisual
             )
+        );
+    }
+
+    // Kompatibilitas untuk pemanggil lama.
+    public static void ShowPendingOnHome(
+        Transform homeParent,
+        Character3DView homeCharacter3D,
+        Transform homeCharacterVisual)
+    {
+        ShowPendingOnHome(
+            homeParent,
+            homeCharacter3D,
+            null,
+            homeCharacterVisual
         );
     }
 
@@ -129,6 +145,7 @@ public static class LevelUpPopup
         int newLevel,
         string newTitle,
         Character3DView homeCharacter3D,
+        Butet3DView homeButet3D,
         Transform homeCharacterVisual)
     {
         if (homeParent == null)
@@ -215,15 +232,18 @@ public static class LevelUpPopup
         // CHARACTER
         // =================================================
 
-        bool use3D =
+        bool useUcok3D =
             homeCharacter3D != null &&
             homeCharacter3D.IsReady;
 
+        bool useButet3D =
+            homeButet3D != null &&
+            homeButet3D.IsReady;
+
         VisualSnapshot snapshot = null;
 
-        if (use3D)
+        if (useUcok3D)
         {
-            // Ucok Home dipindahkan ke popup.
             homeCharacter3D.MoveTo(
                 overlay.transform,
                 new Vector2(360f, 470f),
@@ -232,10 +252,19 @@ public static class LevelUpPopup
 
             homeCharacter3D.PlayLevelUp();
         }
+        else if (useButet3D)
+        {
+            homeButet3D.MoveTo(
+                overlay.transform,
+                new Vector2(360f, 470f),
+                new Vector2(0f, -65f)
+            );
+
+            homeButet3D.PlayLevelUp();
+        }
         else if (homeCharacterVisual != null)
         {
-            // Butet 2D tetap digunakan jika karakter
-            // yang dipilih adalah Butet.
+            // Sprite hanya dipakai sebagai fallback jika prefab 3D gagal.
             snapshot = MoveVisualToOverlay(
                 homeCharacterVisual,
                 overlay.transform,
@@ -352,13 +381,15 @@ public static class LevelUpPopup
 
             closed = true;
 
-            if (use3D && homeCharacter3D != null)
+            if (useUcok3D && homeCharacter3D != null)
             {
-                // Kembalikan Ucok ke posisi Home.
                 homeCharacter3D.RestoreParent();
-
-                // Kembali ke animasi Idle.
                 homeCharacter3D.PlayIdle();
+            }
+            else if (useButet3D && homeButet3D != null)
+            {
+                homeButet3D.RestoreParent();
+                homeButet3D.PlayIdle();
             }
             else if (homeCharacterVisual != null)
             {

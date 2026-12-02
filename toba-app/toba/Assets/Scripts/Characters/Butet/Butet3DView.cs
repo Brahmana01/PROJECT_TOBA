@@ -13,9 +13,13 @@ public sealed class Butet3DView : MonoBehaviour
     private GameObject thinkingCharacterRoot;
     private GameObject cameraRoot;
     private GameObject lightRoot;
+    private GameObject fillLightRoot;
 
     private Camera renderCamera;
     private Light renderLight;
+    private Light fillLight;
+
+    private bool isThinkingActive;
 
     private ButetCharacterRig characterRig;
     private ButetCharacterRig thinkingCharacterRig;
@@ -36,6 +40,7 @@ public sealed class Butet3DView : MonoBehaviour
         cameraRoot != null &&
         renderCamera != null &&
         renderLight != null &&
+        fillLight != null &&
         characterRig != null &&
         characterRig.IsReady;
 
@@ -192,7 +197,15 @@ public sealed class Butet3DView : MonoBehaviour
             LayerMask.NameToLayer("Character3D");
 
         if (layer < 0)
+        {
+            Debug.LogError(
+                "[Butet3D] Layer Character3D tidak ditemukan saat memuat Thinking."
+            );
+
+            Destroy(thinkingCharacterRoot);
+            thinkingCharacterRoot = null;
             return false;
+        }
 
         SetLayerRecursively(
             thinkingCharacterRoot,
@@ -235,9 +248,10 @@ public sealed class Butet3DView : MonoBehaviour
 
     private void CreateRenderTexture()
     {
+        // Rasio portrait mengikuti ukuran karakter pada UI Home/Quiz.
         renderTexture = new RenderTexture(
             512,
-            512,
+            768,
             16,
             RenderTextureFormat.ARGB32
         );
@@ -282,6 +296,7 @@ public sealed class Butet3DView : MonoBehaviour
         renderCamera.useOcclusionCulling = false;
 
         renderCamera.targetTexture = renderTexture;
+        renderCamera.aspect = 512f / 768f;
     }
 
     // =====================================================
@@ -290,16 +305,27 @@ public sealed class Butet3DView : MonoBehaviour
 
     private void CreateCharacterLight()
     {
+        // KEY LIGHT: pencahayaan utama dari depan kiri atas.
         lightRoot = new GameObject(
-            "ButetRenderLight_" + GetInstanceID()
+            "ButetKeyLight_" + GetInstanceID()
         );
 
         renderLight = lightRoot.AddComponent<Light>();
-
         renderLight.type = LightType.Directional;
-        renderLight.intensity = 1.2f;
         renderLight.color = Color.white;
+        renderLight.intensity = 1.8f;
         renderLight.shadows = LightShadows.None;
+
+        // FILL LIGHT: mengangkat detail sisi gelap tanpa mengubah material.
+        fillLightRoot = new GameObject(
+            "ButetFillLight_" + GetInstanceID()
+        );
+
+        fillLight = fillLightRoot.AddComponent<Light>();
+        fillLight.type = LightType.Directional;
+        fillLight.color = new Color(0.85f, 0.90f, 1f);
+        fillLight.intensity = 0.8f;
+        fillLight.shadows = LightShadows.None;
     }
 
     // =====================================================
@@ -353,6 +379,14 @@ public sealed class Butet3DView : MonoBehaviour
             target + new Vector3(-2f, 3f, 4f);
 
         lightRoot.transform.LookAt(target);
+
+        if (fillLightRoot != null)
+        {
+            fillLightRoot.transform.position =
+                target + new Vector3(2f, 1.5f, 4f);
+
+            fillLightRoot.transform.LookAt(target);
+        }
     }
 
     // =====================================================
@@ -380,6 +414,8 @@ public sealed class Butet3DView : MonoBehaviour
 
     private void ActivateNormalCharacter()
     {
+        isThinkingActive = false;
+
         if (thinkingCharacterRoot != null)
             thinkingCharacterRoot.SetActive(false);
 
@@ -409,13 +445,13 @@ public sealed class Butet3DView : MonoBehaviour
             return;
         }
 
+        isThinkingActive = true;
+
         if (characterRoot != null)
             characterRoot.SetActive(false);
 
         thinkingCharacterRoot.SetActive(true);
-
         FitCamera(thinkingCharacterRoot);
-
         thinkingCharacterRig.PlayThinking();
     }
 
@@ -511,6 +547,46 @@ public sealed class Butet3DView : MonoBehaviour
     }
 
     // =====================================================
+    // ENABLE / DISABLE LIFECYCLE
+    // =====================================================
+
+    private void OnEnable()
+    {
+        if (renderCamera != null)
+            renderCamera.enabled = true;
+
+        if (renderLight != null)
+            renderLight.enabled = true;
+
+        if (fillLight != null)
+            fillLight.enabled = true;
+
+        if (characterRoot != null)
+            characterRoot.SetActive(!isThinkingActive);
+
+        if (thinkingCharacterRoot != null)
+            thinkingCharacterRoot.SetActive(isThinkingActive);
+    }
+
+    private void OnDisable()
+    {
+        if (renderCamera != null)
+            renderCamera.enabled = false;
+
+        if (renderLight != null)
+            renderLight.enabled = false;
+
+        if (fillLight != null)
+            fillLight.enabled = false;
+
+        if (characterRoot != null)
+            characterRoot.SetActive(false);
+
+        if (thinkingCharacterRoot != null)
+            thinkingCharacterRoot.SetActive(false);
+    }
+
+    // =====================================================
     // CLEANUP
     // =====================================================
 
@@ -530,6 +606,9 @@ public sealed class Butet3DView : MonoBehaviour
 
         if (lightRoot != null)
             Destroy(lightRoot);
+
+        if (fillLightRoot != null)
+            Destroy(fillLightRoot);
 
         if (characterRoot != null)
             Destroy(characterRoot);

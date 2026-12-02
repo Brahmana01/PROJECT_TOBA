@@ -16,14 +16,11 @@ public class MainMenuScreen : BaseScreen
     // Karakter player dari backend
     private int selectedCharacterID = 1;
     private Character3DView homeCharacter3DView;
+    private Butet3DView homeButet3DView;
     private Transform homeCharacterVisual;
 
     // Referensi footer
     private GameObject footerGO;
-
-    // Karakter 3D pada Home
-    private Character3DView character3DView;
-    private int renderedCharacterID = -1;
 
     public MainMenuScreen(Transform parent)
         : base(parent, "MainMenu")
@@ -1309,236 +1306,166 @@ public class MainMenuScreen : BaseScreen
 
  
 
-void CreateCharacterDecoration()
-{
-    Transform existing =
-        screenObj.transform.Find("CharacterDecoration");
-
-    if (existing != null)
-        UnityEngine.Object.Destroy(existing.gameObject);
-
-    homeCharacter3DView = null;
-    homeCharacterVisual = null;
-
-    // =====================================================
-    // UCOK 3D
-    // =====================================================
-
-    if (selectedCharacterID == 1)
+    void CreateCharacterDecoration()
     {
-        Character3DView candidate =
-            Character3DView.Create(
-                screenObj.transform,
-                "CharacterDecoration"
-            );
+        Transform existing =
+            screenObj.transform.Find("CharacterDecoration");
 
-        if (candidate != null && candidate.IsReady)
+        if (existing != null)
+            UnityEngine.Object.Destroy(existing.gameObject);
+
+        homeCharacter3DView = null;
+        homeButet3DView = null;
+        homeCharacterVisual = null;
+
+        // =====================================================
+        // UCOK 3D
+        // =====================================================
+
+        if (selectedCharacterID == 1)
         {
-            homeCharacter3DView = candidate;
-            homeCharacterVisual = candidate.transform;
-
-            RectTransform rt =
-                candidate.GetComponent<RectTransform>();
-
-            rt.anchorMin = rt.anchorMax =
-                new Vector2(0f, 0.17f);
-
-            rt.pivot = Vector2.zero;
-            rt.sizeDelta = new Vector2(180f, 275f);
-            rt.anchoredPosition = new Vector2(20f, -78f);
-
-            candidate.PlayIdle();
-
-            candidate.transform.SetAsLastSibling();
-
-            if (ScreenManager.Instance != null)
-            {
-                ScreenManager.Instance.StartCoroutine(
-                    FloatCharacter(candidate.transform)
+            Character3DView candidate =
+                Character3DView.Create(
+                    screenObj.transform,
+                    "CharacterDecoration"
                 );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                homeCharacter3DView = candidate;
+                homeCharacterVisual = candidate.transform;
+
+                SetCharacterDecorationLayout(
+                    candidate.GetComponent<RectTransform>()
+                );
+
+                candidate.PlayIdle();
+                candidate.transform.SetAsLastSibling();
+
+                if (ScreenManager.Instance != null)
+                {
+                    ScreenManager.Instance.StartCoroutine(
+                        FloatCharacter(candidate.transform)
+                    );
+                }
+
+                Debug.Log("[MainMenu] Ucok 3D berhasil ditampilkan di Home.");
+                return;
             }
 
-            return;
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+
+            Debug.LogWarning(
+                "[MainMenu] Ucok 3D belum siap. Menggunakan sprite fallback."
+            );
         }
 
-        if (candidate != null)
+        // =====================================================
+        // BUTET 3D
+        // =====================================================
+
+        if (selectedCharacterID == 2)
         {
-            UnityEngine.Object.Destroy(
-                candidate.gameObject
+            Butet3DView candidate =
+                Butet3DView.Create(
+                    screenObj.transform,
+                    "CharacterDecoration"
+                );
+
+            if (candidate != null && candidate.IsReady)
+            {
+                homeButet3DView = candidate;
+                homeCharacterVisual = candidate.transform;
+
+                SetCharacterDecorationLayout(
+                    candidate.GetComponent<RectTransform>()
+                );
+
+                candidate.PlayIdle();
+                candidate.transform.SetAsLastSibling();
+
+                if (ScreenManager.Instance != null)
+                {
+                    ScreenManager.Instance.StartCoroutine(
+                        FloatCharacter(candidate.transform)
+                    );
+                }
+
+                Debug.Log("[MainMenu] Butet 3D berhasil ditampilkan di Home.");
+                return;
+            }
+
+            if (candidate != null)
+                UnityEngine.Object.Destroy(candidate.gameObject);
+
+            Debug.LogWarning(
+                "[MainMenu] Butet 3D belum siap. Menggunakan sprite fallback."
             );
         }
-    }
 
-    // =====================================================
-    // BUTET 2D / FALLBACK UCOK
-    // =====================================================
+        // =====================================================
+        // FALLBACK SPRITE JIKA PREFAB 3D GAGAL DIMUAT
+        // =====================================================
 
-    string path = selectedCharacterID == 2
-        ? "gambar/butet_berpikir"
-        : "gambar/ucok_berpikir";
-
-    Sprite character = LoadSpriteFlexible(path);
-
-    if (character == null)
-        return;
-
-    GameObject obj = UIBuilder.CreateImage(
-        screenObj.transform,
-        "CharacterDecoration",
-        character,
-        new Vector2(180f, 275f),
-        new Vector2(-430f, -575f)
-    );
-
-    Image image = obj.GetComponent<Image>();
-
-    if (image != null)
-    {
-        image.preserveAspect = true;
-        image.raycastTarget = false;
-    }
-
-    RectTransform decoRt =
-        obj.GetComponent<RectTransform>();
-
-    decoRt.anchorMin = decoRt.anchorMax =
-        new Vector2(0f, 0.17f);
-
-    decoRt.pivot = Vector2.zero;
-    decoRt.sizeDelta = new Vector2(180f, 275f);
-    decoRt.anchoredPosition = new Vector2(20f, -78f);
-
-    homeCharacterVisual = obj.transform;
-
-    obj.transform.SetAsLastSibling();
-
-    if (ScreenManager.Instance != null)
-    {
-        ScreenManager.Instance.StartCoroutine(
-            FloatCharacter(obj.transform)
-        );
-    }
-}
-
-
-void RefreshCharacterDecoration(bool force = false)
-{
-    if (screenObj == null)
-        return;
-
-    Transform oldDecoration =
-        screenObj.transform.Find("CharacterDecoration");
-
-    bool hasSpriteDecoration =
-        oldDecoration != null &&
-        oldDecoration.GetComponent<Image>() != null;
-
-    bool hasReady3D =
-        character3DView != null &&
-        character3DView.IsReady;
-
-    if (!force &&
-        renderedCharacterID == selectedCharacterID &&
-        (hasReady3D || hasSpriteDecoration))
-    {
-        return;
-    }
-
-    // Hapus karakter sebelumnya
-    if (character3DView != null)
-    {
-        Object.Destroy(character3DView.gameObject);
-        character3DView = null;
-    }
-
-    if (oldDecoration != null)
-        Object.Destroy(oldDecoration.gameObject);
-
-    renderedCharacterID = selectedCharacterID;
-
-    // UCOK 3D
-    if (selectedCharacterID == 1)
-    {
-        Character3DView candidate =
-            Character3DView.Create(
-                screenObj.transform,
-                "CharacterDecoration3D"
-            );
-
-        if (candidate != null && candidate.IsReady)
-        {
-            character3DView = candidate;
-
-            SetCharacterDecorationLayout(
-                candidate.GetComponent<RectTransform>()
-            );
-
-            candidate.transform.SetAsLastSibling();
-            candidate.PlayIdle();
-
-            Debug.Log(
-                "[MainMenu] Ucok 3D berhasil ditampilkan."
-            );
-
-            return;
-        }
-
-        if (candidate != null)
-            Object.Destroy(candidate.gameObject);
-
-        Debug.LogWarning(
-            "[MainMenu] Ucok 3D belum siap. Menggunakan sprite fallback."
-        );
-    }
-
-    // BUTET 2D / UCOK FALLBACK
-    string path =
-        selectedCharacterID == 2
+        string path = selectedCharacterID == 2
             ? "gambar/butet_berpikir"
             : "gambar/ucok_berpikir";
 
-    Sprite character = LoadSpriteFlexible(path);
+        Sprite character = LoadSpriteFlexible(path);
 
-    if (character == null)
-    {
-        Debug.LogWarning(
-            "[MainMenu] Sprite karakter tidak ditemukan: " + path
+        if (character == null)
+        {
+            Debug.LogWarning(
+                "[MainMenu] Sprite fallback tidak ditemukan: " + path
+            );
+            return;
+        }
+
+        GameObject obj = UIBuilder.CreateImage(
+            screenObj.transform,
+            "CharacterDecoration",
+            character,
+            new Vector2(180f, 275f),
+            new Vector2(20f, -78f)
         );
-        return;
-    }
 
-    GameObject obj = UIBuilder.CreateImage(
-        screenObj.transform,
-        "CharacterDecoration",
-        character,
-        new Vector2(180f, 275f),
-        new Vector2(-430f, -575f)
-    );
+        if (obj == null)
+            return;
 
-    if (obj == null)
-        return;
+        Image image = obj.GetComponent<Image>();
 
-    Image image = obj.GetComponent<Image>();
+        if (image != null)
+        {
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
 
-    if (image != null)
-    {
-        image.preserveAspect = true;
-        image.raycastTarget = false;
-    }
-
-    SetCharacterDecorationLayout(
-        obj.GetComponent<RectTransform>()
-    );
-
-    obj.transform.SetAsLastSibling();
-
-    if (ScreenManager.Instance != null)
-    {
-        ScreenManager.Instance.StartCoroutine(
-            FloatCharacter(obj.transform)
+        SetCharacterDecorationLayout(
+            obj.GetComponent<RectTransform>()
         );
+
+        homeCharacterVisual = obj.transform;
+        obj.transform.SetAsLastSibling();
+
+        if (ScreenManager.Instance != null)
+        {
+            ScreenManager.Instance.StartCoroutine(
+                FloatCharacter(obj.transform)
+            );
+        }
     }
-}
+
+
+    void RefreshCharacterDecoration(bool force = false)
+    {
+        if (screenObj == null)
+            return;
+
+        // Seluruh jalur refresh memakai factory yang sama agar
+        // Ucok dan Butet tidak memiliki implementasi visual berbeda.
+        CreateCharacterDecoration();
+    }
 
 void SetCharacterDecorationLayout(RectTransform decoRt)
 {
@@ -1934,6 +1861,7 @@ void UpdateCharacterVisuals()
         LevelUpPopup.ShowPendingOnHome(
             screenObj.transform,
             homeCharacter3DView,
+            homeButet3DView,
             homeCharacterVisual
         );
     }
@@ -2093,8 +2021,11 @@ void UpdateCharacterVisuals()
             (error) =>
             {
                 if (nameTxt != null)
-                    nameTxt.text =
-                        "OFFLINE";
+                    nameTxt.text = "OFFLINE";
+
+                // Level Up yang sudah diantrikan tetap dapat tampil
+                // ketika profil gagal dimuat, selama Home sudah aktif.
+                ShowPendingLevelUp();
             }
         );
     }

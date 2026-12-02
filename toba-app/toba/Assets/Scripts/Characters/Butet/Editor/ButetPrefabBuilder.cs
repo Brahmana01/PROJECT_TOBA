@@ -64,15 +64,22 @@ public static class ButetPrefabBuilder
             return;
         }
 
-        Avatar avatar =
+        // Setiap FBX memakai Avatar dari modelnya sendiri.
+        // Thinking tidak boleh dipaksa memakai Avatar normal.
+        Avatar normalAvatar =
             AssetDatabase.LoadAllAssetsAtPath(NormalModelPath)
                 .OfType<Avatar>()
-                .FirstOrDefault(a => a.isHuman);
+                .FirstOrDefault(a => a != null && a.isHuman && a.isValid);
 
-        if (avatar == null)
+        Avatar thinkingAvatar =
+            AssetDatabase.LoadAllAssetsAtPath(ThinkingModelPath)
+                .OfType<Avatar>()
+                .FirstOrDefault(a => a != null && a.isHuman && a.isValid);
+
+        if (normalAvatar == null || thinkingAvatar == null)
         {
             Debug.LogError(
-                "[ButetBuilder] Humanoid Avatar Butet tidak ditemukan."
+                "[ButetBuilder] Humanoid Avatar normal atau Thinking tidak ditemukan/valid."
             );
             return;
         }
@@ -83,7 +90,7 @@ public static class ButetPrefabBuilder
         GameObject normalPrefab = BuildPrefab(
             normalModel,
             normalController,
-            avatar,
+            normalAvatar,
             NormalPrefabPath,
             "Butet_3D_Character"
         );
@@ -94,7 +101,7 @@ public static class ButetPrefabBuilder
         GameObject thinkingPrefab = BuildPrefab(
             thinkingModel,
             thinkingController,
-            avatar,
+            thinkingAvatar,
             ThinkingPrefabPath,
             "Butet_3D_Thinking_Character"
         );

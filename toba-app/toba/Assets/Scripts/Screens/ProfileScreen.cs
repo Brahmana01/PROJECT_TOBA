@@ -548,6 +548,18 @@ public class ProfileScreen : BaseScreen
 
                 profileData = JsonUtility.FromJson<ProfileResponse>(response);
 
+                if (profileData != null &&
+                    (profileData.character_id == 1 ||
+                     profileData.character_id == 2))
+                {
+                    PlayerPrefs.SetInt(
+                        "SelectedCharacterID",
+                        profileData.character_id
+                    );
+
+                    PlayerPrefs.Save();
+                }
+
                 ClearLoading();
 
                 if (profileData == null)
