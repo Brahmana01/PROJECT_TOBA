@@ -14,6 +14,9 @@ type WeeklyChallenge struct {
 	EndDate     time.Time `json:"end_date"`
 	DataJSON    string    `json:"data_json" gorm:"type:text"`
 	CreatedAt   time.Time `json:"created_at"`
+
+	Progresses []PlayerChallengeProgress `gorm:"foreignKey:ChallengeID;references:ID" json:"-"`
+	Sessions   []WeeklyChallengeSession  `gorm:"foreignKey:ChallengeID;references:ID" json:"-"`
 }
 
 // WeeklyChallengeSession stores a per-player snapshot of the public game data
@@ -36,6 +39,9 @@ type WeeklyChallengeSession struct {
 	CompletedAt    *time.Time `json:"completed_at,omitempty"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
+
+	Player    Player          `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Challenge WeeklyChallenge `gorm:"foreignKey:ChallengeID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type PlayerChallengeProgress struct {
@@ -47,4 +53,7 @@ type PlayerChallengeProgress struct {
 	ScoreValidated bool       `gorm:"not null;default:false" json:"-"`
 	CompletedAt    *time.Time `json:"completed_at"`
 	CreatedAt      time.Time  `json:"created_at"`
+
+	Player    Player          `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Challenge WeeklyChallenge `gorm:"foreignKey:ChallengeID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }

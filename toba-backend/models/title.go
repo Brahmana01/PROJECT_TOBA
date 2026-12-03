@@ -8,6 +8,8 @@ type Title struct {
 	MinimumLevel int       `json:"minimum_level"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+
+	Players []Player `gorm:"foreignKey:TitleID;references:ID" json:"-"`
 }
 
 type Character struct {
@@ -16,4 +18,6 @@ type Character struct {
 	Image       string    `json:"image"`
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
+
+	Players []Player `gorm:"foreignKey:CharacterID;references:ID" json:"-"`
 }

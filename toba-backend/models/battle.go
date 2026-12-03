@@ -7,9 +7,12 @@ type BattleQuestion struct {
 	Question    string                 `json:"question"`
 	Explanation string                 `json:"explanation"`
 	IsActive    bool                   `json:"is_active"`
-	Options     []BattleQuestionOption `gorm:"foreignKey:QuestionID" json:"options"`
+	Options     []BattleQuestionOption `gorm:"foreignKey:QuestionID;references:ID" json:"options"`
 	CreatedAt   time.Time              `json:"created_at"`
 	UpdatedAt   time.Time              `json:"updated_at"`
+
+	RoomQuestions []BattleRoomQuestion `gorm:"foreignKey:QuestionID;references:ID" json:"-"`
+	Answers       []BattleAnswer       `gorm:"foreignKey:QuestionID;references:ID" json:"-"`
 }
 
 type BattleQuestionOption struct {
@@ -17,6 +20,8 @@ type BattleQuestionOption struct {
 	QuestionID uint   `json:"question_id"`
 	OptionText string `json:"option_text"`
 	IsCorrect  bool   `json:"is_correct"`
+
+	Question BattleQuestion `gorm:"foreignKey:QuestionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type BattleRoom struct {
@@ -36,6 +41,12 @@ type BattleRoom struct {
 	BotScore         int        `gorm:"not null;default:0" json:"bot_score"`
 	BotAnsweredCount int        `gorm:"not null;default:0" json:"bot_answered_count"`
 	FinishReason     string     `gorm:"size:24" json:"finish_reason,omitempty"`
+
+	HostPlayer   Player               `gorm:"foreignKey:HostPlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	GuestPlayer  *Player              `gorm:"foreignKey:GuestPlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	WinnerPlayer *Player              `gorm:"foreignKey:WinnerPlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Questions    []BattleRoomQuestion `gorm:"foreignKey:RoomID;references:ID" json:"-"`
+	Answers      []BattleAnswer       `gorm:"foreignKey:RoomID;references:ID" json:"-"`
 }
 
 type BattleRoomQuestion struct {
@@ -43,6 +54,9 @@ type BattleRoomQuestion struct {
 	RoomID        uint `json:"room_id"`
 	QuestionID    uint `json:"question_id"`
 	QuestionOrder int  `json:"question_order"`
+
+	Room     BattleRoom     `gorm:"foreignKey:RoomID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Question BattleQuestion `gorm:"foreignKey:QuestionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type BattleAnswer struct {
@@ -53,4 +67,8 @@ type BattleAnswer struct {
 	SelectedOptionID uint      `json:"selected_option_id"`
 	IsCorrect        bool      `json:"is_correct"`
 	AnsweredAt       time.Time `json:"answered_at"`
+
+	Room     BattleRoom     `gorm:"foreignKey:RoomID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Player   Player         `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Question BattleQuestion `gorm:"foreignKey:QuestionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }

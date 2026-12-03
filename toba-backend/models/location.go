@@ -16,6 +16,11 @@ type Location struct {
 	DeletedAt      *time.Time `json:"deleted_at,omitempty"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
+
+	Facts        []LocationFact           `gorm:"foreignKey:LocationID;references:ID" json:"-"`
+	Questions    []LocationQuestion       `gorm:"foreignKey:LocationID;references:ID" json:"-"`
+	Progresses   []PlayerLocationProgress `gorm:"foreignKey:LocationID;references:ID" json:"-"`
+	GalleryCards []GalleryCard            `gorm:"foreignKey:LocationID;references:ID" json:"-"`
 }
 
 type LocationFact struct {
@@ -23,6 +28,8 @@ type LocationFact struct {
 	LocationID uint      `json:"location_id"`
 	Fact       string    `json:"fact"`
 	CreatedAt  time.Time `json:"created_at"`
+
+	Location Location `gorm:"foreignKey:LocationID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type LocationQuestion struct {
@@ -31,7 +38,9 @@ type LocationQuestion struct {
 	Question    string                   `json:"question"`
 	Explanation string                   `json:"explanation"`
 	IsActive    bool                     `json:"is_active"`
-	Options     []LocationQuestionOption `gorm:"foreignKey:QuestionID" json:"options"`
+	Options     []LocationQuestionOption `gorm:"foreignKey:QuestionID;references:ID" json:"options"`
+
+	Location Location `gorm:"foreignKey:LocationID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type LocationQuestionOption struct {
@@ -39,6 +48,8 @@ type LocationQuestionOption struct {
 	QuestionID uint   `json:"question_id"`
 	OptionText string `json:"option_text"`
 	IsCorrect  bool   `json:"is_correct"`
+
+	Question LocationQuestion `gorm:"foreignKey:QuestionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type PlayerLocationProgress struct {
@@ -57,4 +68,7 @@ type PlayerLocationProgress struct {
 	CompletedAt   *time.Time `json:"completed_at,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
+
+	Player   Player   `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	Location Location `gorm:"foreignKey:LocationID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }

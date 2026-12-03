@@ -9,6 +9,9 @@ type GalleryCard struct {
 	Image       string    `json:"image"`
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
+
+	Location    Location            `gorm:"foreignKey:LocationID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
+	PlayerCards []PlayerGalleryCard `gorm:"foreignKey:GalleryCardID;references:ID" json:"-"`
 }
 
 type PlayerGalleryCard struct {
@@ -16,7 +19,9 @@ type PlayerGalleryCard struct {
 	PlayerID      uint        `json:"player_id"`
 	GalleryCardID uint        `json:"gallery_card_id"`
 	ObtainedAt    time.Time   `json:"obtained_at"`
-	Card          GalleryCard `gorm:"foreignKey:GalleryCardID" json:"card"`
+	Card          GalleryCard `gorm:"foreignKey:GalleryCardID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"card"`
+
+	Player Player `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type Achievement struct {
@@ -30,6 +35,8 @@ type Achievement struct {
 	RewardStars    int       `json:"reward_stars"`
 	IsActive       bool      `json:"is_active"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	PlayerAchievements []PlayerAchievement `gorm:"foreignKey:AchievementID;references:ID" json:"-"`
 }
 
 type PlayerAchievement struct {
@@ -39,7 +46,9 @@ type PlayerAchievement struct {
 	Claimed       bool        `json:"claimed"`
 	ObtainedAt    time.Time   `json:"obtained_at"`
 	ClaimedAt     *time.Time  `json:"claimed_at,omitempty"`
-	Achievement   Achievement `gorm:"foreignKey:AchievementID" json:"achievement"`
+	Achievement   Achievement `gorm:"foreignKey:AchievementID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"achievement"`
+
+	Player Player `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 type LeaderboardEntry struct {
@@ -62,6 +71,8 @@ type Admin struct {
 	Role         string    `json:"role"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+
+	Sessions []AdminSession `gorm:"foreignKey:AdminID;references:ID" json:"-"`
 }
 
 type AdminSession struct {
@@ -71,4 +82,6 @@ type AdminSession struct {
 	IsActive  bool      `json:"is_active"`
 	LastLogin time.Time `json:"last_login"`
 	CreatedAt time.Time `json:"created_at"`
+
+	Admin Admin `gorm:"foreignKey:AdminID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }

@@ -19,6 +19,8 @@ type QuizSession struct {
 	SubmittedAt  *time.Time `json:"submitted_at,omitempty"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
+
+	Player Player `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 }
 
 // QuizSessionQuestionSnapshot adalah salinan permanen satu soal dalam sesi.

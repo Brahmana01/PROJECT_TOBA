@@ -31,6 +31,10 @@ func ConnectDatabase() {
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
+		// Foreign-key constraints are applied by the reviewed SQL migration in database/.
+		// This prevents an application restart from unexpectedly adding constraints
+		// before orphan-reference checks have been completed.
+		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
 		log.Fatal("Gagal koneksi ke database: ", err)

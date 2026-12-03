@@ -38,6 +38,20 @@ func Register(c *fiber.Ctx) error {
 	if strings.TrimSpace(input.Name) == "" {
 		return c.Status(400).JSON(fiber.Map{"message": "Nama tidak boleh kosong"})
 	}
+	if input.CharacterID <= 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "Karakter tidak valid"})
+	}
+	var selectedCharacter models.Character
+	if err := config.DB.Select("id").First(&selectedCharacter, input.CharacterID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "Karakter tidak ditemukan"})
+		}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal memeriksa karakter"})
+	}
+	var defaultTitle models.Title
+	if err := config.DB.Select("id").First(&defaultTitle, 1).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gelar awal belum tersedia"})
+	}
 
 	pinHash, err := bcrypt.GenerateFromPassword([]byte(input.Pin), bcrypt.DefaultCost)
 	if err != nil {
