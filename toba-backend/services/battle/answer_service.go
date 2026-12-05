@@ -101,7 +101,7 @@ func SubmitBattleAnswer(
 		var existing models.BattleAnswer
 		existingErr := tx.Where("room_id = ? AND player_id = ? AND question_id = ?", roomID, playerID, questionID).First(&existing).Error
 		if existingErr == nil {
-			if existing.SelectedOptionID != selectedOptionID {
+			if models.IDOrZero(existing.SelectedOptionID) != selectedOptionID {
 				businessStatus, businessMessage = 409, "Pertanyaan sudah pernah dijawab dengan pilihan berbeda"
 				return errors.New(businessMessage)
 			}
@@ -156,7 +156,7 @@ func SubmitBattleAnswer(
 
 			answer := models.BattleAnswer{
 				RoomID: roomID, PlayerID: playerID, QuestionID: questionID,
-				SelectedOptionID: selectedOptionID, IsCorrect: isCorrect, AnsweredAt: time.Now(),
+				SelectedOptionID: models.OptionalID(selectedOptionID), IsCorrect: isCorrect, AnsweredAt: time.Now(),
 			}
 			if err := tx.Create(&answer).Error; err != nil {
 				return err

@@ -98,6 +98,7 @@ func AdminCreateLocation(c *fiber.Ctx) error {
 		}
 
 		location = models.Location{
+			CreatedBy: auditAdminID(c), UpdatedBy: auditAdminID(c),
 			Name:           input.Name,
 			Description:    input.Description,
 			Image:          input.Image,
@@ -196,6 +197,7 @@ func AdminUpdateLocation(c *fiber.Ctx) error {
 		location.MinimumCorrect = models.LocationMinimumCorrect
 		location.IsActive = input.IsActive
 
+		location.UpdatedBy = auditAdminID(c)
 		return tx.Save(&location).Error
 	})
 	if err != nil {

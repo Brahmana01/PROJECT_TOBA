@@ -6,6 +6,8 @@ import "time"
 // SnapshotJSON menyimpan soal, opsi, dan kunci jawaban saat sesi dibuat.
 // Data ini membuat sesi tetap konsisten walaupun Admin mengubah bank soal.
 type QuizSession struct {
+	LocationID   *uint      `json:"-"`
+	CategoryID   *uint      `json:"-"`
 	ID           uint       `gorm:"primaryKey" json:"id"`
 	SessionID    string     `gorm:"size:36;uniqueIndex;not null" json:"session_id"`
 	PlayerID     uint       `gorm:"index:idx_quiz_session_owner_target,priority:1;not null" json:"player_id"`

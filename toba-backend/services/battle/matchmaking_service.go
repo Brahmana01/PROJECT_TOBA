@@ -123,7 +123,7 @@ func createAssignedRoom(hostID uint, guestID *uint, botLevel int) (*models.Battl
 		}
 		now := time.Now()
 		room.StartedAt = &now
-		if err := tx.Create(&room).Error; err != nil {
+		if err := createRoomWithUniqueCode(tx, &room); err != nil {
 			return err
 		}
 		if _, err := assignBattleQuestionsTx(tx, room.ID); err != nil {

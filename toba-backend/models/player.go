@@ -4,12 +4,12 @@ import "time"
 
 type Player struct {
 	ID          uint       `gorm:"primaryKey" json:"id"`
-	UserCode    string     `json:"user_code"`
-	Username    string     `json:"username"`
+	UserCode    string     `gorm:"not null" json:"user_code"`
+	Username    string     `gorm:"not null" json:"username"`
 	Name        string     `json:"name"`
 	PinHash     string     `json:"-"`
-	CharacterID int        `json:"character_id"`
-	TitleID     int        `json:"title_id"`
+	CharacterID int        `gorm:"not null" json:"character_id"`
+	TitleID     int        `gorm:"not null" json:"title_id"`
 	Level       int        `json:"level"`
 	XP          int        `json:"xp"`
 	Stars       int        `json:"stars"`
@@ -38,8 +38,8 @@ type Player struct {
 
 type PlayerSession struct {
 	ID         uint       `gorm:"primaryKey" json:"id"`
-	PlayerID   uint       `json:"player_id"`
-	Token      string     `json:"token"`
+	PlayerID   uint       `gorm:"not null" json:"player_id"`
+	Token      string     `gorm:"not null" json:"token"`
 	DeviceName string     `json:"device_name"`
 	DeviceID   string     `json:"device_id"`
 	IsActive   bool       `json:"is_active"`

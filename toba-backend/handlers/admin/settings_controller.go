@@ -90,7 +90,7 @@ func AdminUpdateSetting(c *fiber.Ctx) error {
 
 	result := config.DB.Model(&models.GameSetting{}).
 		Where("setting_key = ?", key).
-		Update("setting_value", input.Value)
+		Updates(map[string]interface{}{"setting_value": input.Value, "updated_by": auditAdminID(c)})
 	if result.Error != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal memperbarui setting"})
 	}

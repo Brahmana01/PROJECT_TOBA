@@ -3,8 +3,10 @@ package models
 import "time"
 
 type GalleryCard struct {
+	CreatedBy   *uint     `gorm:"column:created_by" json:"-"`
+	UpdatedBy   *uint     `gorm:"column:updated_by" json:"-"`
 	ID          uint      `gorm:"primaryKey" json:"id"`
-	LocationID  uint      `json:"location_id"`
+	LocationID  uint      `gorm:"not null" json:"location_id"`
 	Title       string    `json:"title"`
 	Image       string    `json:"image"`
 	Description string    `json:"description"`
@@ -16,8 +18,8 @@ type GalleryCard struct {
 
 type PlayerGalleryCard struct {
 	ID            uint        `gorm:"primaryKey" json:"id"`
-	PlayerID      uint        `json:"player_id"`
-	GalleryCardID uint        `json:"gallery_card_id"`
+	PlayerID      uint        `gorm:"not null" json:"player_id"`
+	GalleryCardID uint        `gorm:"not null" json:"gallery_card_id"`
 	ObtainedAt    time.Time   `json:"obtained_at"`
 	Card          GalleryCard `gorm:"foreignKey:GalleryCardID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"card"`
 
@@ -25,6 +27,8 @@ type PlayerGalleryCard struct {
 }
 
 type Achievement struct {
+	CreatedBy      *uint     `gorm:"column:created_by" json:"-"`
+	UpdatedBy      *uint     `gorm:"column:updated_by" json:"-"`
 	ID             uint      `gorm:"primaryKey" json:"id"`
 	Name           string    `json:"name"`
 	Description    string    `json:"description"`
@@ -41,8 +45,8 @@ type Achievement struct {
 
 type PlayerAchievement struct {
 	ID            uint        `gorm:"primaryKey" json:"id"`
-	PlayerID      uint        `json:"player_id"`
-	AchievementID uint        `json:"achievement_id"`
+	PlayerID      uint        `gorm:"not null" json:"player_id"`
+	AchievementID uint        `gorm:"not null" json:"achievement_id"`
 	Claimed       bool        `json:"claimed"`
 	ObtainedAt    time.Time   `json:"obtained_at"`
 	ClaimedAt     *time.Time  `json:"claimed_at,omitempty"`
@@ -77,7 +81,7 @@ type Admin struct {
 
 type AdminSession struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
-	AdminID   uint      `json:"admin_id"`
+	AdminID   uint      `gorm:"not null" json:"admin_id"`
 	Token     string    `gorm:"uniqueIndex" json:"-"`
 	IsActive  bool      `json:"is_active"`
 	LastLogin time.Time `json:"last_login"`

@@ -118,6 +118,7 @@ func AdminUpdateTriviaCategory(c *fiber.Ctx) error {
 	category.MinimumQuestion = models.TriviaQuestionCount
 	// IsActive dipertahankan; form edit kategori tidak mengubah statusnya.
 
+	category.UpdatedBy = auditAdminID(c)
 	if err := config.DB.Save(&category).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"message": "Gagal memperbarui kategori Trivia",
@@ -215,6 +216,7 @@ func AdminCreateTriviaQuestion(c *fiber.Ctx) error {
 		}
 
 		question = models.TriviaQuestion{
+			CreatedBy: auditAdminID(c), UpdatedBy: auditAdminID(c),
 			CategoryID:  uint(categoryID),
 			Question:    input.Question,
 			Explanation: input.Explanation,
@@ -301,6 +303,7 @@ func AdminUpdateTriviaQuestion(c *fiber.Ctx) error {
 		question.Question = input.Question
 		question.Explanation = input.Explanation
 		question.IsActive = input.IsActive
+		question.UpdatedBy = auditAdminID(c)
 		if err := tx.Save(&question).Error; err != nil {
 			return err
 		}
@@ -361,7 +364,7 @@ func AdminDeleteTriviaQuestion(c *fiber.Ctx) error {
 
 	result := config.DB.Model(&models.TriviaQuestion{}).
 		Where("id = ?", uint(id)).
-		Update("is_active", false)
+		Updates(map[string]interface{}{"is_active": false, "updated_by": auditAdminID(c)})
 	if result.Error != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"message": "Gagal menonaktifkan soal Trivia",

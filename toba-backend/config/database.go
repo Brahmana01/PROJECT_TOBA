@@ -31,9 +31,7 @@ func ConnectDatabase() {
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
-		// Foreign-key constraints are applied by the reviewed SQL migration in database/.
-		// This prevents an application restart from unexpectedly adding constraints
-		// before orphan-reference checks have been completed.
+		// ERD constraints are managed by the versioned startup migration.
 		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
@@ -43,15 +41,16 @@ func ConnectDatabase() {
 	DB = db
 	log.Println("✅ Database terkoneksi!")
 
-	// Auto migrate semua tabel. Jangan lanjut startup jika migrasi gagal.
-	if err := autoMigrate(); err != nil {
-		log.Fatal("Gagal melakukan auto migrate: ", err)
+	// Serialize startup migrations, create/update all 30 models, then apply
+	// the ERD constraints atomically before starting the API or running seed.
+	if err := migrateDatabase(db); err != nil {
+		log.Fatal("Gagal melakukan migrasi database: ", err)
 	}
-	log.Println("✅ Auto migrate selesai!")
+	log.Println("✅ Auto migrate dan migrasi ERD selesai!")
 }
 
-func autoMigrate() error {
-	return DB.AutoMigrate(
+func autoMigrate(tx *gorm.DB) error {
+	return tx.AutoMigrate(
 		&models.Character{},
 		&models.Title{},
 		&models.Admin{},

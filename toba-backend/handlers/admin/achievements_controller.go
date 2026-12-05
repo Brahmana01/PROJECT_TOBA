@@ -59,6 +59,7 @@ func AdminCreateAchievement(c *fiber.Ctx) error {
 	}
 
 	achievement := models.Achievement{
+		CreatedBy: auditAdminID(c), UpdatedBy: auditAdminID(c),
 		Name: strings.TrimSpace(input.Name), Description: strings.TrimSpace(input.Description),
 		Icon: strings.TrimSpace(input.Icon), ConditionType: strings.ToUpper(strings.TrimSpace(input.ConditionType)),
 		ConditionValue: input.ConditionValue, RewardXP: input.RewardXP,
@@ -105,6 +106,7 @@ func AdminUpdateAchievement(c *fiber.Ctx) error {
 	achievement.RewardXP = input.RewardXP
 	achievement.RewardStars = input.RewardStars
 	achievement.IsActive = input.IsActive
+	achievement.UpdatedBy = auditAdminID(c)
 	if err := config.DB.Save(&achievement).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal memperbarui achievement"})
 	}
@@ -112,7 +114,7 @@ func AdminUpdateAchievement(c *fiber.Ctx) error {
 }
 
 func AdminDeleteAchievement(c *fiber.Ctx) error {
-	result := config.DB.Model(&models.Achievement{}).Where("id = ?", c.Params("id")).Update("is_active", false)
+	result := config.DB.Model(&models.Achievement{}).Where("id = ?", c.Params("id")).Updates(map[string]interface{}{"is_active": false, "updated_by": auditAdminID(c)})
 	if result.Error != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal menonaktifkan achievement"})
 	}

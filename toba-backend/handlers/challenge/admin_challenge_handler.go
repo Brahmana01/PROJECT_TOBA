@@ -1,6 +1,7 @@
 package challenge
 
 import (
+	"toba-backend/models"
 	"toba-backend/services/challenge"
 
 	"github.com/gofiber/fiber/v2"
@@ -41,7 +42,9 @@ func AdminCreateChallenge(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": err.Error()})
 	}
 
+	adminID, _ := c.Locals("admin_id").(uint)
 	created, err := challenge.AdminCreateChallenge(
+		models.OptionalID(adminID),
 		input.Title,
 		input.Description,
 		input.GameType,
@@ -79,7 +82,9 @@ func AdminUpdateChallenge(c *fiber.Ctx) error {
 		})
 	}
 
+	adminID, _ := c.Locals("admin_id").(uint)
 	challenge, message, status := challenge.AdminUpdateChallenge(
+		models.OptionalID(adminID),
 		id,
 		input.Title,
 		input.Description,
@@ -102,7 +107,8 @@ func AdminUpdateChallenge(c *fiber.Ctx) error {
 func AdminDeleteChallenge(c *fiber.Ctx) error {
 	id := c.Params("id")
 
-	message, status := challenge.AdminDeleteChallenge(id)
+	adminID, _ := c.Locals("admin_id").(uint)
+	message, status := challenge.AdminDeleteChallenge(models.OptionalID(adminID), id)
 
 	return c.Status(status).JSON(fiber.Map{
 		"message": message,

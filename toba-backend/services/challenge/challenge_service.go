@@ -248,6 +248,7 @@ func SubmitChallenge(playerID uint, sessionID, answersJSON string) (fiber.Map, s
 		if errors.Is(progressErr, gorm.ErrRecordNotFound) {
 			progress = models.PlayerChallengeProgress{PlayerID: playerID, ChallengeID: session.ChallengeID}
 		}
+		progress.ChallengeSessionID = models.OptionalID(session.ID)
 		progress.IsCompleted = true
 		progress.Score = score
 		progress.ScoreValidated = true

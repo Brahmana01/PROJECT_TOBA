@@ -58,44 +58,71 @@ func Register(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"message": "Gagal memproses PIN"})
 	}
 
-	var lastPlayer models.Player
-	config.DB.Order("id DESC").First(&lastPlayer)
-	newID := lastPlayer.ID + 1
-	userCode := fmt.Sprintf("USR%06d", newID)
-
-	cleanName := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(input.Name), " ", ""))
-	mathrand.Seed(time.Now().UnixNano())
-	suffix := mathrand.Intn(9000) + 1000
-	username := fmt.Sprintf("%s%d", cleanName, suffix)
-
-	for {
-		var existing models.Player
-		if config.DB.Where("username = ?", username).First(&existing).Error != nil {
-			break
+	var player models.Player
+	var token string
+	err = config.DB.Transaction(func(tx *gorm.DB) error {
+		// Serialize registration identity allocation; do not hold lock while hashing PIN.
+		if err := tx.Exec("LOCK TABLE players IN SHARE ROW EXCLUSIVE MODE").Error; err != nil {
+			return err
 		}
-		suffix = mathrand.Intn(9000) + 1000
-		username = fmt.Sprintf("%s%d", cleanName, suffix)
-	}
-
-	player := models.Player{
-		UserCode: userCode, Username: username, Name: strings.TrimSpace(input.Name),
-		PinHash: string(pinHash), CharacterID: input.CharacterID, TitleID: 1,
-		Level: 1, XP: 0, Stars: 0, IsActive: true,
-	}
-
-	if err := config.DB.Create(&player).Error; err != nil {
+		var maxID uint
+		if err := tx.Model(&models.Player{}).Select("COALESCE(MAX(id), 0)").Scan(&maxID).Error; err != nil {
+			return err
+		}
+		userCode := ""
+		for i := uint(1); i <= 1000; i++ {
+			candidate := fmt.Sprintf("USR%06d", maxID+i)
+			var count int64
+			if err := tx.Model(&models.Player{}).Where("user_code = ?", candidate).Count(&count).Error; err != nil {
+				return err
+			}
+			if count == 0 {
+				userCode = candidate
+				break
+			}
+		}
+		if userCode == "" {
+			return errors.New("kode pemain tidak tersedia")
+		}
+		cleanName := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(input.Name), " ", ""))
+		username := ""
+		startSuffix := mathrand.Intn(9000)
+		for i := 0; i < 9000; i++ {
+			candidate := fmt.Sprintf("%s%d", cleanName, 1000+(startSuffix+i)%9000)
+			var count int64
+			if err := tx.Model(&models.Player{}).Where("username = ?", candidate).Count(&count).Error; err != nil {
+				return err
+			}
+			if count == 0 {
+				username = candidate
+				break
+			}
+		}
+		if username == "" {
+			return errors.New("username tidak tersedia")
+		}
+		player = models.Player{
+			UserCode: userCode, Username: username, Name: strings.TrimSpace(input.Name),
+			PinHash: string(pinHash), CharacterID: input.CharacterID, TitleID: 1,
+			Level: 1, XP: 0, Stars: 0, IsActive: true,
+		}
+		if err := tx.Create(&player).Error; err != nil {
+			return err
+		}
+		var firstLocation models.Location
+		if err := tx.Where("level_order = 1 AND is_active = ?", true).First(&firstLocation).Error; err == nil {
+			if err := tx.Create(&models.PlayerLocationProgress{PlayerID: player.ID, LocationID: firstLocation.ID, IsUnlocked: true}).Error; err != nil {
+				return err
+			}
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		token = generateToken(player.ID)
+		return tx.Create(&models.PlayerSession{PlayerID: player.ID, Token: token, DeviceID: input.DeviceID, IsActive: true}).Error
+	})
+	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"message": "Gagal membuat akun"})
 	}
-
-	var firstLocation models.Location
-	if config.DB.Where("level_order = 1 AND is_active = ?", true).First(&firstLocation).Error == nil {
-		firstProgress := models.PlayerLocationProgress{PlayerID: player.ID, LocationID: firstLocation.ID, IsUnlocked: true}
-		config.DB.Create(&firstProgress)
-	}
-
-	token := generateToken(player.ID)
-	session := models.PlayerSession{PlayerID: player.ID, Token: token, DeviceID: input.DeviceID, IsActive: true}
-	config.DB.Create(&session)
 
 	return c.Status(201).JSON(fiber.Map{
 		"message": "Akun berhasil dibuat!", "id": player.ID, "user_code": player.UserCode,

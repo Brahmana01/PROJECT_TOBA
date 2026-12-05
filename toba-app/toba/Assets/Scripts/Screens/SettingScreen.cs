@@ -29,7 +29,13 @@ public class SettingScreen : BaseScreen
     private static readonly Color Ink = Hex("#392411");
     private static readonly Color ToggleOn = Hex("#34733A");
     private static readonly Color ToggleOff = Hex("#963F32");
+    private static readonly Color BatakRed = Hex("#8C252B");
+    private static readonly Color BatakRedDark = Hex("#431116");
+    private static readonly Color BatakRedLight = Hex("#C4473E");
+    private static readonly Color ForestMid = Hex("#1D4930");
+    private static readonly Color LakeTeal = Hex("#286052");
 
+    private const float HeaderHeight = 420f;
     private const float ContentHeight = 1550f;
 
     public SettingScreen(Transform parent)
@@ -61,7 +67,7 @@ public class SettingScreen : BaseScreen
 
         float layoutScale = CalculateResponsiveScale(screenWidth);
         float headerScale = Mathf.Clamp(
-            Mathf.Min(layoutScale, (screenHeight * 0.20f) / 258f),
+            Mathf.Min(layoutScale, (screenHeight * 0.24f) / HeaderHeight),
             0.40f,
             layoutScale
         );
@@ -73,7 +79,7 @@ public class SettingScreen : BaseScreen
         // Header mengikuti lebar dan tinggi perangkat. Area konten dimulai
         // tepat di bawah tinggi header yang sudah diskalakan.
         float scrollTop = Mathf.Clamp01(
-            1f - ((258f * headerScale) / screenHeight)
+            1f - ((HeaderHeight * headerScale) / screenHeight)
         );
 
         ScrollRect scroll = CreatePureCodeScrollView(
@@ -152,19 +158,71 @@ public class SettingScreen : BaseScreen
 
     private void CreateBackgroundOrnaments()
     {
-        Color motif = new Color(Gold.r, Gold.g, Gold.b, 0.13f);
+        // Siluet pegunungan dan danau dibuat dari mesh procedural.
+        // Seluruh elemen berada di belakang header dan area konten.
+        Color farMountain = new Color(0.025f, 0.13f, 0.10f, 0.72f);
+        Color nearMountain = new Color(0.035f, 0.19f, 0.12f, 0.86f);
+        Color motif = new Color(Gold.r, Gold.g, Gold.b, 0.12f);
 
-        // Rangkaian motif geometris di sisi kiri dan kanan layar.
-        float[] yPositions = { -350f, -520f, -690f, -860f, -1030f };
+        CreatePolygon(
+            screenObj.transform,
+            "BackgroundMountainFarLeft",
+            new Vector2(760f, 270f),
+            new Vector2(-310f, 690f),
+            new Vector2[]
+            {
+                new Vector2(-380f, -135f),
+                new Vector2(-130f, 35f),
+                new Vector2(30f, -40f),
+                new Vector2(240f, 120f),
+                new Vector2(380f, -135f)
+            },
+            farMountain
+        );
 
+        CreatePolygon(
+            screenObj.transform,
+            "BackgroundMountainFarRight",
+            new Vector2(760f, 270f),
+            new Vector2(330f, 680f),
+            new Vector2[]
+            {
+                new Vector2(-380f, -135f),
+                new Vector2(-210f, 70f),
+                new Vector2(-30f, -25f),
+                new Vector2(145f, 100f),
+                new Vector2(380f, -135f)
+            },
+            new Color(LakeTeal.r, LakeTeal.g, LakeTeal.b, 0.52f)
+        );
+
+        CreatePolygon(
+            screenObj.transform,
+            "BackgroundMountainFront",
+            new Vector2(1080f, 220f),
+            new Vector2(0f, 510f),
+            new Vector2[]
+            {
+                new Vector2(-540f, -110f),
+                new Vector2(-300f, 25f),
+                new Vector2(-100f, -55f),
+                new Vector2(120f, 45f),
+                new Vector2(350f, -20f),
+                new Vector2(540f, -110f)
+            },
+            nearMountain
+        );
+
+        // Pola Gorga geometris transparan di sisi layar.
+        float[] yPositions = { -280f, -430f, -580f, -730f, -880f, -1030f };
         for (int i = 0; i < yPositions.Length; i++)
         {
             CreateAnchoredDiamond(
                 screenObj.transform,
                 "BackgroundGorgaLeft_" + i,
                 new Vector2(0f, 1f),
-                new Vector2(25f, yPositions[i]),
-                22f,
+                new Vector2(28f, yPositions[i]),
+                20f,
                 motif
             );
 
@@ -172,9 +230,45 @@ public class SettingScreen : BaseScreen
                 screenObj.transform,
                 "BackgroundGorgaRight_" + i,
                 new Vector2(1f, 1f),
-                new Vector2(-25f, yPositions[i]),
-                22f,
+                new Vector2(-28f, yPositions[i]),
+                20f,
                 motif
+            );
+        }
+
+        // Pita ulos dekoratif di dasar layar.
+        GameObject bottomBand = CreateCenteredPanel(
+            screenObj.transform,
+            "BottomUlosBand",
+            new Vector2(1080f, 58f),
+            new Vector2(0f, -905f),
+            WoodDark,
+            GoldDark,
+            false,
+            true
+        );
+
+        CreateCenteredPanel(
+            bottomBand.transform,
+            "BottomUlosBandInner",
+            new Vector2(1060f, 42f),
+            Vector2.zero,
+            BatakRedDark,
+            Gold,
+            false,
+            true
+        );
+
+        for (int i = 0; i < 23; i++)
+        {
+            float x = -510f + i * 46f;
+            CreateDiamond(
+                bottomBand.transform,
+                "BottomUlosDiamond_" + i,
+                new Vector2(x, 0f),
+                12f,
+                i % 2 == 0 ? Gold : BatakRedLight,
+                WoodDark
             );
         }
     }
@@ -188,64 +282,197 @@ public class SettingScreen : BaseScreen
         GameObject header = CreateImageObject(
             screenObj.transform,
             "SettingsHeader",
-            WoodDark
+            ForestDeep
         );
 
         RectTransform headerRect = header.GetComponent<RectTransform>();
         headerRect.anchorMin = new Vector2(0f, 1f);
         headerRect.anchorMax = new Vector2(1f, 1f);
         headerRect.pivot = new Vector2(0.5f, 1f);
-        headerRect.sizeDelta = new Vector2(0f, 258f);
+        headerRect.sizeDelta = new Vector2(0f, HeaderHeight);
         headerRect.anchoredPosition = Vector2.zero;
-        // Header mengecil pada viewport sempit, tanpa mengubah ukuran desain
-        // pada perangkat yang cukup lebar.
         header.transform.localScale = Vector3.one * layoutScale;
 
-        AddOutline(header, Gold, new Vector2(2f, -2f));
-        AddShadow(header, new Color(0f, 0f, 0f, 0.55f), new Vector2(0f, -8f));
+        AddOutline(header, GoldDark, new Vector2(2f, -2f));
+        AddShadow(header, new Color(0f, 0f, 0f, 0.48f), new Vector2(0f, -8f));
 
         CreateStretchPanel(
             header.transform,
-            "HeaderWoodFace",
+            "HeaderForestFace",
             Vector2.zero,
             Vector2.one,
-            new Vector2(12f, 12f),
-            new Vector2(-12f, -12f),
-            WoodMid,
+            new Vector2(8f, 8f),
+            new Vector2(-8f, -8f),
+            Forest,
             false
         );
 
-        // Highlight atas dan garis emas bawah memberi efek bevel.
+        // Lapisan langit dan siluet bukit di belakang atap rumah adat.
         CreateStretchPanel(
             header.transform,
-            "HeaderTopHighlight",
-            new Vector2(0f, 1f),
+            "HeaderSkyGlow",
+            new Vector2(0f, 0.35f),
             new Vector2(1f, 1f),
-            new Vector2(18f, -25f),
-            new Vector2(-18f, -18f),
-            new Color(1f, 0.82f, 0.48f, 0.16f),
+            Vector2.zero,
+            Vector2.zero,
+            new Color(0.03f, 0.25f, 0.19f, 0.48f),
             false
         );
 
-        CreateStretchPanel(
+        CreatePolygon(
             header.transform,
-            "HeaderBottomGoldTrim",
-            new Vector2(0f, 0f),
-            new Vector2(1f, 0f),
-            new Vector2(12f, 0f),
-            new Vector2(-12f, 12f),
+            "HeaderHillLeft",
+            new Vector2(530f, 115f),
+            new Vector2(-265f, 112f),
+            new Vector2[]
+            {
+                new Vector2(-265f, -58f),
+                new Vector2(-90f, 45f),
+                new Vector2(45f, -5f),
+                new Vector2(265f, -58f)
+            },
+            new Color(0.035f, 0.19f, 0.13f, 0.92f)
+        );
+
+        CreatePolygon(
+            header.transform,
+            "HeaderHillRight",
+            new Vector2(530f, 115f),
+            new Vector2(265f, 112f),
+            new Vector2[]
+            {
+                new Vector2(-265f, -58f),
+                new Vector2(-60f, -2f),
+                new Vector2(95f, 48f),
+                new Vector2(265f, -58f)
+            },
+            new Color(0.04f, 0.23f, 0.16f, 0.92f)
+        );
+
+        // Atap rumah adat Batak Toba: lapisan kayu, merah, dan garis emas.
+        GameObject roofOuter = CreatePolygon(
+            header.transform,
+            "BatakRoofOuter",
+            new Vector2(700f, 270f),
+            new Vector2(0f, 105f),
+            new Vector2[]
+            {
+                new Vector2(-350f, -130f),
+                new Vector2(-285f, -95f),
+                new Vector2(0f, 132f),
+                new Vector2(285f, -95f),
+                new Vector2(350f, -130f)
+            },
+            WoodDark
+        );
+        AddOutline(roofOuter, Gold, new Vector2(4f, -4f));
+
+        CreatePolygon(
+            header.transform,
+            "BatakRoofRed",
+            new Vector2(620f, 235f),
+            new Vector2(0f, 105f),
+            new Vector2[]
+            {
+                new Vector2(-310f, -112f),
+                new Vector2(-255f, -78f),
+                new Vector2(0f, 112f),
+                new Vector2(255f, -78f),
+                new Vector2(310f, -112f)
+            },
+            BatakRed
+        );
+
+        CreatePolygon(
+            header.transform,
+            "BatakRoofInner",
+            new Vector2(500f, 195f),
+            new Vector2(0f, 102f),
+            new Vector2[]
+            {
+                new Vector2(-250f, -96f),
+                new Vector2(-205f, -65f),
+                new Vector2(0f, 92f),
+                new Vector2(205f, -65f),
+                new Vector2(250f, -96f)
+            },
+            BatakRedDark
+        );
+
+        // Motif gorga di bagian tengah atap.
+        CreateGorgaRoofPattern(header.transform);
+
+        // Papan judul utama.
+        GameObject titleBoard = CreateCenteredPanel(
+            header.transform,
+            "MainTitleWoodBoard",
+            new Vector2(820f, 174f),
+            new Vector2(0f, -52f),
+            WoodDark,
             Gold,
+            true,
+            true
+        );
+
+        CreateCenteredPanel(
+            titleBoard.transform,
+            "MainTitleWoodFace",
+            new Vector2(800f, 154f),
+            Vector2.zero,
+            WoodMid,
+            WoodHighlight,
+            false,
+            true
+        );
+
+        CreateWoodGrain(titleBoard.transform, 770f, 130f);
+        CreateGorgaCorner(titleBoard.transform, new Vector2(-365f, 0f), -1, 1);
+        CreateGorgaCorner(titleBoard.transform, new Vector2(365f, 0f), 1, 1);
+
+        CreateText(
+            titleBoard.transform,
+            "PENGATURAN",
+            65,
+            GoldLight,
+            new Vector2(690f, 78f),
+            new Vector2(0f, 25f),
+            TextAlignmentOptions.Center,
+            FontStyles.Bold,
+            true,
+            true
+        );
+
+        CreateText(
+            titleBoard.transform,
+            "ATUR PETUALANGANMU",
+            24,
+            ParchmentLight,
+            new Vector2(650f, 38f),
+            new Vector2(0f, -34f),
+            TextAlignmentOptions.Center,
+            FontStyles.Bold,
+            true,
             false
         );
 
-        // Tombol kembali menggunakan konstruksi tombol 3D yang sama
-        // dengan tombol ON/OFF di dalam halaman.
+        CreateGorgaDivider(
+            titleBoard.transform,
+            new Vector2(0f, -65f),
+            470f,
+            GoldLight
+        );
+
+        // Kain ulos menggantung di kedua sisi papan judul.
+        CreateUlosStrip(header.transform, -430f);
+        CreateUlosStrip(header.transform, 430f);
+
+        // Tombol kembali.
         GameObject backButton = CreateCoCButton(
             header.transform,
             "BtnBackSettings",
             "‹ KEMBALI",
-            new Vector2(205f, 68f),
-            WoodLight,
+            new Vector2(225f, 76f),
+            BatakRed,
             25,
             () =>
             {
@@ -260,17 +487,17 @@ public class SettingScreen : BaseScreen
             new Vector2(0f, 0.5f),
             new Vector2(0f, 0.5f),
             new Vector2(0f, 0.5f),
-            new Vector2(205f, 68f),
-            new Vector2(30f, 72f)
+            new Vector2(225f, 76f),
+            new Vector2(28f, 105f)
         );
 
         // Lencana TOBA di kanan atas.
         GameObject brand = CreateCenteredPanel(
             header.transform,
             "TobaBrandPlaque",
-            new Vector2(142f, 62f),
+            new Vector2(190f, 76f),
             Vector2.zero,
-            WoodDark,
+            BatakRedDark,
             Gold,
             true,
             true
@@ -281,27 +508,19 @@ public class SettingScreen : BaseScreen
             new Vector2(1f, 0.5f),
             new Vector2(1f, 0.5f),
             new Vector2(1f, 0.5f),
-            new Vector2(142f, 62f),
-            new Vector2(-30f, 72f)
+            new Vector2(190f, 76f),
+            new Vector2(-28f, 105f)
         );
 
-        CreateCenteredPanel(
-            brand.transform,
-            "TobaBrandFace",
-            new Vector2(130f, 50f),
-            Vector2.zero,
-            WoodMid,
-            WoodLight,
-            false,
-            false
-        );
+        CreateDiamond(brand.transform, "BrandDiamondLeft", new Vector2(-72f, 0f), 13f, GoldLight, BatakRedDark);
+        CreateDiamond(brand.transform, "BrandDiamondRight", new Vector2(72f, 0f), 13f, GoldLight, BatakRedDark);
 
         CreateText(
             brand.transform,
             "TOBA",
-            29,
+            32,
             GoldLight,
-            new Vector2(122f, 46f),
+            new Vector2(125f, 58f),
             Vector2.zero,
             TextAlignmentOptions.Center,
             FontStyles.Bold,
@@ -309,38 +528,52 @@ public class SettingScreen : BaseScreen
             true
         );
 
-        // Judul dan subjudul.
-        CreateText(
+        CreateCenteredPanel(
             header.transform,
-            "PENGATURAN",
-            58,
-            GoldLight,
-            new Vector2(570f, 76f),
-            new Vector2(0f, 2f),
-            TextAlignmentOptions.Center,
-            FontStyles.Bold,
-            true,
-            true
-        );
-
-        CreateText(
-            header.transform,
-            "ATUR PETUALANGANMU",
-            24,
-            ParchmentLight,
-            new Vector2(650f, 38f),
-            new Vector2(0f, -57f),
-            TextAlignmentOptions.Center,
-            FontStyles.Bold,
-            true,
+            "HeaderBottomGoldTrim",
+            new Vector2(1040f, 6f),
+            new Vector2(0f, -207f),
+            Gold,
+            Color.clear,
+            false,
             false
         );
+    }
 
-        CreateGorgaDivider(
-            header.transform,
-            new Vector2(0f, -103f),
-            500f,
-            new Color(GoldLight.r, GoldLight.g, GoldLight.b, 0.85f)
+    private void CreateGorgaRoofPattern(Transform parent)
+    {
+        // Motif simetris sederhana pada segitiga atap.
+        for (int i = 0; i < 5; i++)
+        {
+            float y = 105f - i * 24f;
+            float width = 22f + i * 16f;
+
+            CreateRotatedBar(
+                parent,
+                "RoofGorgaLeft_" + i,
+                new Vector2(-width * 0.5f, y),
+                new Vector2(8f, 38f),
+                -35f,
+                i % 2 == 0 ? Gold : BatakRedLight
+            );
+
+            CreateRotatedBar(
+                parent,
+                "RoofGorgaRight_" + i,
+                new Vector2(width * 0.5f, y),
+                new Vector2(8f, 38f),
+                35f,
+                i % 2 == 0 ? Gold : BatakRedLight
+            );
+        }
+
+        CreateDiamond(
+            parent,
+            "RoofGorgaCenter",
+            new Vector2(0f, 82f),
+            22f,
+            GoldLight,
+            BatakRedDark
         );
     }
 
@@ -452,6 +685,17 @@ public class SettingScreen : BaseScreen
             Application.platform.ToString(),
             -49f
         );
+
+        CreateCenteredPanel(
+            card,
+            "InformationRowDivider",
+            new Vector2(820f, 2f),
+            Vector2.zero,
+            new Color(GoldDark.r, GoldDark.g, GoldDark.b, 0.45f),
+            Color.clear,
+            false,
+            false
+        );
     }
 
     // ============================================================
@@ -463,7 +707,7 @@ public class SettingScreen : BaseScreen
         GameObject footer = CreateTopPanel(
             parent,
             "SettingsFooter",
-            new Vector2(960f, 112f),
+            new Vector2(960f, 145f),
             1225f,
             WoodDark,
             Gold,
@@ -473,41 +717,62 @@ public class SettingScreen : BaseScreen
         CreateCenteredPanel(
             footer.transform,
             "FooterWoodFace",
-            new Vector2(944f, 96f),
+            new Vector2(944f, 129f),
             Vector2.zero,
             WoodMid,
             WoodLight,
             false,
-            false
+            true
         );
 
-        CreateGorgaDivider(
+        CreateCenteredPanel(
             footer.transform,
-            new Vector2(0f, 29f),
-            510f,
-            Gold
+            "FooterRedInset",
+            new Vector2(800f, 104f),
+            Vector2.zero,
+            BatakRedDark,
+            GoldDark,
+            false,
+            true
         );
+
+        CreateGorgaCorner(footer.transform, new Vector2(-425f, 0f), -1, 1);
+        CreateGorgaCorner(footer.transform, new Vector2(425f, 0f), 1, 1);
+
+        CreateDiamond(footer.transform, "FooterTopDiamond", new Vector2(0f, 64f), 25f, BatakRed, GoldLight);
+        CreateDiamond(footer.transform, "FooterBottomDiamond", new Vector2(0f, -64f), 25f, BatakRed, GoldLight);
 
         CreateText(
             footer.transform,
             "TOBA ADVENTURE",
-            30,
+            34,
             GoldLight,
-            new Vector2(700f, 42f),
-            new Vector2(0f, -5f),
+            new Vector2(700f, 48f),
+            new Vector2(0f, 15f),
             TextAlignmentOptions.Center,
             FontStyles.Bold,
             true,
             true
         );
 
+        CreateCenteredPanel(
+            footer.transform,
+            "FooterDivider",
+            new Vector2(650f, 3f),
+            new Vector2(0f, -13f),
+            Gold,
+            Color.clear,
+            false,
+            false
+        );
+
         CreateText(
             footer.transform,
-            "JELAJAHI  •  PELAJARI  •  LESTARIKAN",
+            "◆  JELAJAHI  •  PELAJARI  •  LESTARIKAN  ◆",
             19,
             ParchmentLight,
-            new Vector2(780f, 30f),
-            new Vector2(0f, -34f),
+            new Vector2(780f, 32f),
+            new Vector2(0f, -39f),
             TextAlignmentOptions.Center,
             FontStyles.Bold,
             true,
@@ -528,7 +793,7 @@ public class SettingScreen : BaseScreen
         GameObject header = CreateTopPanel(
             parent,
             "SectionHeader_" + title.Replace(" ", ""),
-            new Vector2(960f, 76f),
+            new Vector2(960f, 84f),
             topY,
             WoodDark,
             Gold,
@@ -537,11 +802,33 @@ public class SettingScreen : BaseScreen
 
         CreateCenteredPanel(
             header.transform,
-            "SectionHeaderFace",
-            new Vector2(944f, 60f),
+            "SectionHeaderRedFace",
+            new Vector2(940f, 66f),
             Vector2.zero,
-            WoodMid,
-            WoodLight,
+            BatakRed,
+            GoldLight,
+            false,
+            true
+        );
+
+        CreateCenteredPanel(
+            header.transform,
+            "SectionHeaderInnerShade",
+            new Vector2(910f, 48f),
+            Vector2.zero,
+            BatakRedDark,
+            Color.clear,
+            false,
+            false
+        );
+
+        CreateCenteredPanel(
+            header.transform,
+            "SectionHeaderRedHighlight",
+            new Vector2(860f, 3f),
+            new Vector2(0f, 20f),
+            new Color(1f, 0.75f, 0.48f, 0.32f),
+            Color.clear,
             false,
             false
         );
@@ -551,7 +838,7 @@ public class SettingScreen : BaseScreen
             title,
             34,
             GoldLight,
-            new Vector2(790f, 58f),
+            new Vector2(790f, 60f),
             Vector2.zero,
             TextAlignmentOptions.Center,
             FontStyles.Bold,
@@ -559,23 +846,12 @@ public class SettingScreen : BaseScreen
             true
         );
 
-        CreateDiamond(
-            header.transform,
-            "SectionGorgaLeft",
-            new Vector2(-425f, 0f),
-            18f,
-            GoldLight,
-            WoodDark
-        );
+        CreateDiamond(header.transform, "SectionGorgaLeft", new Vector2(-425f, 0f), 20f, GoldLight, BatakRedDark);
+        CreateDiamond(header.transform, "SectionGorgaRight", new Vector2(425f, 0f), 20f, GoldLight, BatakRedDark);
 
-        CreateDiamond(
-            header.transform,
-            "SectionGorgaRight",
-            new Vector2(425f, 0f),
-            18f,
-            GoldLight,
-            WoodDark
-        );
+        // Scroll-like gorga ornaments at both ends of the plaque.
+        CreateGorgaCorner(header.transform, new Vector2(-455f, 0f), -1, 1);
+        CreateGorgaCorner(header.transform, new Vector2(455f, 0f), 1, 1);
     }
 
     // ============================================================
@@ -607,7 +883,7 @@ public class SettingScreen : BaseScreen
             WoodMid,
             WoodLight,
             false,
-            false
+            true
         );
 
         GameObject parchment = CreateCenteredPanel(
@@ -618,16 +894,16 @@ public class SettingScreen : BaseScreen
             Parchment,
             ParchmentShade,
             false,
-            false
+            true
         );
 
-        // Trim atas dan bawah dibuat dari bidang warna, bukan gambar.
+        // Trim atas dan bawah.
         CreateCenteredPanel(
             parchment.transform,
             name + "_TopGoldTrim",
-            new Vector2(size.x - 90f, 3f),
+            new Vector2(size.x - 100f, 3f),
             new Vector2(0f, size.y * 0.5f - 28f),
-            new Color(Gold.r, Gold.g, Gold.b, 0.8f),
+            new Color(Gold.r, Gold.g, Gold.b, 0.75f),
             Color.clear,
             false,
             false
@@ -636,13 +912,34 @@ public class SettingScreen : BaseScreen
         CreateCenteredPanel(
             parchment.transform,
             name + "_BottomGoldTrim",
-            new Vector2(size.x - 90f, 3f),
+            new Vector2(size.x - 100f, 3f),
             new Vector2(0f, -size.y * 0.5f + 28f),
-            new Color(Gold.r, Gold.g, Gold.b, 0.8f),
+            new Color(Gold.r, Gold.g, Gold.b, 0.75f),
             Color.clear,
             false,
             false
         );
+
+        // Garis tekstur halus pada bidang parchment.
+        for (int i = 0; i < 4; i++)
+        {
+            CreateCenteredPanel(
+                parchment.transform,
+                name + "_ParchmentGrain_" + i,
+                new Vector2(size.x - 90f, 1f),
+                new Vector2(0f, -size.y * 0.30f + i * 42f),
+                new Color(0.47f, 0.31f, 0.13f, 0.055f),
+                Color.clear,
+                false,
+                false
+            );
+        }
+
+        // Ornamen gorga di empat sudut panel.
+        CreateGorgaCorner(parchment.transform, new Vector2(-size.x * 0.5f + 18f, size.y * 0.5f - 18f), -1, 1);
+        CreateGorgaCorner(parchment.transform, new Vector2(size.x * 0.5f - 18f, size.y * 0.5f - 18f), 1, 1);
+        CreateGorgaCorner(parchment.transform, new Vector2(-size.x * 0.5f + 18f, -size.y * 0.5f + 18f), -1, -1);
+        CreateGorgaCorner(parchment.transform, new Vector2(size.x * 0.5f - 18f, -size.y * 0.5f + 18f), 1, -1);
 
         return parchment.transform;
     }
@@ -672,27 +969,45 @@ public class SettingScreen : BaseScreen
             true
         );
 
+        CreateIconBadge(
+            row.transform,
+            "AudioIcon_" + label.Replace(" ", ""),
+            label == "MUSIK LATAR" ? "♪" : "♫",
+            new Vector2(-405f, 0f)
+        );
+
         CreateText(
             row.transform,
             label,
-            29,
+            27,
             Ink,
-            new Vector2(270f, 58f),
-            new Vector2(-310f, 0f),
+            new Vector2(220f, 58f),
+            new Vector2(-235f, 0f),
             TextAlignmentOptions.Left,
             FontStyles.Bold,
             true,
             true
         );
 
-        TextMeshProUGUI valueText = CreateText(
+        GameObject valuePill = CreateCenteredPanel(
             row.transform,
-            Mathf.RoundToInt(currentValue * 100f) + "%",
-            28,
-            WoodDark,
-            new Vector2(90f, 56f),
+            "ValuePill_" + label.Replace(" ", ""),
+            new Vector2(112f, 60f),
             new Vector2(390f, 0f),
-            TextAlignmentOptions.Right,
+            ParchmentLight,
+            GoldDark,
+            false,
+            true
+        );
+
+        TextMeshProUGUI valueText = CreateText(
+            valuePill.transform,
+            Mathf.RoundToInt(currentValue * 100f) + "%",
+            27,
+            Ink,
+            new Vector2(100f, 52f),
+            Vector2.zero,
+            TextAlignmentOptions.Center,
             FontStyles.Bold,
             true,
             false
@@ -707,7 +1022,6 @@ public class SettingScreen : BaseScreen
             value =>
             {
                 onChange?.Invoke(value);
-
                 if (valueText != null)
                     valueText.text = Mathf.RoundToInt(value * 100f) + "%";
             }
@@ -821,7 +1135,7 @@ public class SettingScreen : BaseScreen
 
         Image handleImage = handle.GetComponent<Image>();
         handleImage.sprite = null;
-        handleImage.color = GoldLight;
+        handleImage.color = BatakRed;
         handleImage.raycastTarget = false;
 
         AddOutline(handle, WoodDark, new Vector2(2.5f, -2.5f));
@@ -830,15 +1144,24 @@ public class SettingScreen : BaseScreen
         GameObject handleGem = CreateCenteredPanel(
             handle.transform,
             "HandleGem",
-            new Vector2(15f, 15f),
+            new Vector2(22f, 22f),
             Vector2.zero,
-            GoldDark,
+            BatakRedLight,
             GoldLight,
             false,
-            false
+            true
         );
         handleGem.GetComponent<RectTransform>().localRotation =
             Quaternion.Euler(0f, 0f, 45f);
+
+        CreateDiamond(
+            handle.transform,
+            "HandleGemCenter",
+            Vector2.zero,
+            9f,
+            GoldLight,
+            BatakRedDark
+        );
 
         Slider slider = sliderObject.AddComponent<Slider>();
         slider.transition = Selectable.Transition.None;
@@ -883,13 +1206,20 @@ public class SettingScreen : BaseScreen
             true
         );
 
+        CreateIconBadge(
+            row.transform,
+            "PreferenceIcon_" + label.Replace(" ", ""),
+            label == "SUARA UTAMA" ? "♫" : "▣",
+            new Vector2(-405f, 0f)
+        );
+
         CreateText(
             row.transform,
             label,
             29,
             Ink,
-            new Vector2(570f, 42f),
-            new Vector2(-125f, 15f),
+            new Vector2(400f, 42f),
+            new Vector2(-130f, 15f),
             TextAlignmentOptions.Left,
             FontStyles.Bold,
             true,
@@ -900,11 +1230,11 @@ public class SettingScreen : BaseScreen
             row.transform,
             description,
             20,
-            new Color(0.43f, 0.31f, 0.17f, 1f),
-            new Vector2(570f, 32f),
-            new Vector2(-125f, -20f),
+            new Color(0.36f, 0.25f, 0.13f, 1f),
+            new Vector2(400f, 32f),
+            new Vector2(-130f, -20f),
             TextAlignmentOptions.Left,
-            FontStyles.Normal,
+            FontStyles.Italic,
             false,
             false
         );
@@ -1177,33 +1507,52 @@ public class SettingScreen : BaseScreen
             ParchmentLight,
             ParchmentShade,
             false,
-            false
+            true
+        );
+
+        CreateIconBadge(
+            row.transform,
+            "InformationIcon_" + label.Replace(" ", ""),
+            label == "Versi aplikasi" ? "i" : "▣",
+            new Vector2(-405f, 0f),
+            62f
         );
 
         CreateText(
             row.transform,
             label,
             25,
-            new Color(0.43f, 0.31f, 0.17f, 1f),
-            new Vector2(390f, 54f),
-            new Vector2(-225f, 0f),
+            new Color(0.35f, 0.25f, 0.14f, 1f),
+            new Vector2(350f, 54f),
+            new Vector2(-150f, 0f),
             TextAlignmentOptions.Left,
             FontStyles.Bold,
             false,
             false
         );
 
-        CreateText(
+        GameObject valuePill = CreateCenteredPanel(
             row.transform,
+            "InfoValuePill_" + label.Replace(" ", ""),
+            new Vector2(300f, 54f),
+            new Vector2(245f, 0f),
+            Parchment,
+            ParchmentShade,
+            false,
+            true
+        );
+
+        CreateText(
+            valuePill.transform,
             value,
-            27,
+            26,
             Ink,
-            new Vector2(390f, 54f),
-            new Vector2(225f, 0f),
-            TextAlignmentOptions.Right,
+            new Vector2(280f, 48f),
+            Vector2.zero,
+            TextAlignmentOptions.Center,
             FontStyles.Bold,
             true,
-            true
+            false
         );
     }
 
@@ -1541,6 +1890,223 @@ public class SettingScreen : BaseScreen
         }
     }
 
+    private void CreateUlosStrip(Transform parent, float x)
+    {
+        GameObject strip = CreateCenteredPanel(
+            parent,
+            "UlosStrip_" + x.ToString("0"),
+            new Vector2(54f, 168f),
+            new Vector2(x, -45f),
+            BatakRedDark,
+            Gold,
+            true,
+            true
+        );
+
+        CreateCenteredPanel(
+            strip.transform,
+            "UlosStripInner",
+            new Vector2(38f, 150f),
+            Vector2.zero,
+            BatakRed,
+            GoldDark,
+            false,
+            true
+        );
+
+        for (int i = 0; i < 6; i++)
+        {
+            CreateDiamond(
+                strip.transform,
+                "UlosPattern_" + i,
+                new Vector2(0f, 60f - i * 24f),
+                12f,
+                i % 2 == 0 ? GoldLight : BatakRedLight,
+                WoodDark
+            );
+        }
+
+        // Rumbai bawah.
+        for (int i = -2; i <= 2; i++)
+        {
+            CreateRotatedBar(
+                strip.transform,
+                "UlosFringe_" + i,
+                new Vector2(i * 8f, -88f),
+                new Vector2(3f, 24f),
+                i * 4f,
+                BatakRedLight
+            );
+        }
+    }
+
+    private void CreateWoodGrain(Transform parent, float width, float height)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            float y = -height * 0.34f + i * height * 0.17f;
+            CreateCenteredPanel(
+                parent,
+                "WoodGrain_" + i,
+                new Vector2(width - 45f, 1.5f),
+                new Vector2(0f, y),
+                new Color(0.12f, 0.045f, 0.018f, 0.16f),
+                Color.clear,
+                false,
+                false
+            );
+        }
+    }
+
+    private void CreateRotatedBar(
+        Transform parent,
+        string name,
+        Vector2 position,
+        Vector2 size,
+        float angle,
+        Color color
+    )
+    {
+        GameObject bar = CreateCenteredPanel(
+            parent,
+            name,
+            size,
+            position,
+            color,
+            Color.clear,
+            false,
+            false
+        );
+
+        bar.GetComponent<RectTransform>().localRotation =
+            Quaternion.Euler(0f, 0f, angle);
+    }
+
+    private void CreateGorgaCorner(
+        Transform parent,
+        Vector2 position,
+        int directionX,
+        int directionY
+    )
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            float offset = i * 9f;
+            CreateRotatedBar(
+                parent,
+                "GorgaStroke_" + i,
+                new Vector2(
+                    position.x + directionX * offset,
+                    position.y + directionY * offset
+                ),
+                new Vector2(34f - i * 5f, 5f),
+                directionX * directionY * (38f + i * 12f),
+                i % 2 == 0 ? BatakRedLight : Gold
+            );
+        }
+
+        CreateDiamond(
+            parent,
+            "GorgaCornerDiamond",
+            new Vector2(
+                position.x + directionX * 25f,
+                position.y + directionY * 25f
+            ),
+            13f,
+            GoldLight,
+            BatakRedDark
+        );
+    }
+
+    private GameObject CreateIconBadge(
+        Transform parent,
+        string objectName,
+        string symbol,
+        Vector2 position,
+        float badgeSize = 78f
+    )
+    {
+        GameObject badge = CreateCenteredPanel(
+            parent,
+            objectName,
+            new Vector2(badgeSize, badgeSize),
+            position,
+            WoodDark,
+            Gold,
+            true,
+            true
+        );
+
+        GameObject face = CreateCenteredPanel(
+            badge.transform,
+            objectName + "_Face",
+            new Vector2(badgeSize - 14f, badgeSize - 14f),
+            Vector2.zero,
+            BatakRedDark,
+            GoldDark,
+            false,
+            true
+        );
+
+        CreateCenteredPanel(
+            face.transform,
+            objectName + "_Highlight",
+            new Vector2(badgeSize * 0.58f, 2f),
+            new Vector2(0f, badgeSize * 0.28f),
+            new Color(1f, 0.83f, 0.55f, 0.34f),
+            Color.clear,
+            false,
+            false
+        );
+
+        CreateText(
+            face.transform,
+            symbol,
+            Mathf.RoundToInt(badgeSize * 0.54f),
+            GoldLight,
+            new Vector2(badgeSize - 20f, badgeSize - 20f),
+            Vector2.zero,
+            TextAlignmentOptions.Center,
+            FontStyles.Bold,
+            true,
+            true
+        );
+
+        return badge;
+    }
+
+    private GameObject CreatePolygon(
+        Transform parent,
+        string objectName,
+        Vector2 size,
+        Vector2 position,
+        Vector2[] points,
+        Color fill
+    )
+    {
+        GameObject go = new GameObject(
+            objectName,
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(TobaPolygonGraphic)
+        );
+        go.transform.SetParent(parent, false);
+
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+
+        TobaPolygonGraphic graphic = go.GetComponent<TobaPolygonGraphic>();
+        graphic.points = points;
+        graphic.color = fill;
+        graphic.raycastTarget = false;
+        graphic.SetVerticesDirty();
+
+        return go;
+    }
+
     private void SetRect(
         RectTransform rect,
         Vector2 anchorMin,
@@ -1603,3 +2169,4 @@ public class SettingScreen : BaseScreen
         return color;
     }
 }
+

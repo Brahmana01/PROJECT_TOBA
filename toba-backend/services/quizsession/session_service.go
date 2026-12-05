@@ -111,7 +111,7 @@ func StartOrResume(
 	questionCount int,
 	buildSnapshot func(*gorm.DB) ([]models.QuizSessionQuestionSnapshot, error),
 ) (*models.QuizSession, []models.QuizSessionQuestionSnapshot, error) {
-	if playerID == 0 || targetID == 0 || questionCount <= 0 || buildSnapshot == nil {
+	if playerID == 0 || targetID == 0 || questionCount <= 0 || buildSnapshot == nil || (mode != ModeLocation && mode != ModeTrivia) {
 		return nil, nil, errors.New("parameter quiz session tidak valid")
 	}
 
@@ -172,6 +172,11 @@ func StartOrResume(
 		AnswersJSON:  "[]",
 		Status:       StatusActive,
 		ExpiresAt:    now.Add(SessionDuration),
+	}
+	if mode == ModeLocation {
+		session.LocationID = models.OptionalID(targetID)
+	} else {
+		session.CategoryID = models.OptionalID(targetID)
 	}
 	if err := tx.Create(&session).Error; err != nil {
 		return nil, nil, err

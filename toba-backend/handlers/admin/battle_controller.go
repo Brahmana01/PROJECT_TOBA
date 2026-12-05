@@ -134,6 +134,7 @@ func AdminCreateBattleQuestion(c *fiber.Ctx) error {
 	}
 
 	question := models.BattleQuestion{
+		CreatedBy: auditAdminID(c), UpdatedBy: auditAdminID(c),
 		Question: input.Question, Explanation: input.Explanation, IsActive: true,
 	}
 	if err := config.DB.Transaction(func(tx *gorm.DB) error {
@@ -193,6 +194,7 @@ func AdminUpdateBattleQuestion(c *fiber.Ctx) error {
 		if input.IsActive != nil {
 			question.IsActive = *input.IsActive
 		}
+		question.UpdatedBy = auditAdminID(c)
 		if err := tx.Save(&question).Error; err != nil {
 			return err
 		}
@@ -250,7 +252,7 @@ func AdminDeleteBattleQuestion(c *fiber.Ctx) error {
 		if active {
 			return errBattleQuestionActive
 		}
-		return tx.Model(&question).Update("is_active", false).Error
+		return tx.Model(&question).Updates(map[string]interface{}{"is_active": false, "updated_by": auditAdminID(c)}).Error
 	})
 	if err != nil {
 		if errors.Is(err, errBattleQuestionActive) {

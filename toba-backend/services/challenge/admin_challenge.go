@@ -21,7 +21,7 @@ func AdminGetChallenges() ([]models.WeeklyChallenge, error) {
 	return challenges, nil
 }
 
-func AdminCreateChallenge(title, description, gameType string, rewardXP, rewardStars int, dataJSON string, durationDays int) (*models.WeeklyChallenge, error) {
+func AdminCreateChallenge(adminID *uint, title, description, gameType string, rewardXP, rewardStars int, dataJSON string, durationDays int) (*models.WeeklyChallenge, error) {
 	title = strings.TrimSpace(title)
 	description = strings.TrimSpace(description)
 	gameType = NormalizeGameType(gameType)
@@ -45,11 +45,12 @@ func AdminCreateChallenge(title, description, gameType string, rewardXP, rewardS
 
 	var created models.WeeklyChallenge
 	err := config.DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&models.WeeklyChallenge{}).Where("is_active = ?", true).Update("is_active", false).Error; err != nil {
+		if err := tx.Model(&models.WeeklyChallenge{}).Where("is_active = ?", true).Updates(map[string]interface{}{"is_active": false, "updated_by": adminID}).Error; err != nil {
 			return err
 		}
 		now := time.Now()
 		created = models.WeeklyChallenge{
+			CreatedBy: adminID, UpdatedBy: adminID,
 			Title: title, Description: description, GameType: gameType,
 			RewardXP: rewardXP, RewardStars: rewardStars,
 			DataJSON: dataJSON, IsActive: true,
@@ -63,7 +64,7 @@ func AdminCreateChallenge(title, description, gameType string, rewardXP, rewardS
 	return &created, nil
 }
 
-func AdminUpdateChallenge(id, title, description, gameType string, rewardXP, rewardStars int, dataJSON string, isActive *bool) (*models.WeeklyChallenge, string, int) {
+func AdminUpdateChallenge(adminID *uint, id, title, description, gameType string, rewardXP, rewardStars int, dataJSON string, isActive *bool) (*models.WeeklyChallenge, string, int) {
 	gameType = NormalizeGameType(gameType)
 	title = strings.TrimSpace(title)
 	description = strings.TrimSpace(description)
@@ -102,11 +103,12 @@ func AdminUpdateChallenge(id, title, description, gameType string, rewardXP, rew
 		if challenge.IsActive {
 			if err := tx.Model(&models.WeeklyChallenge{}).
 				Where("id <> ? AND is_active = ?", challenge.ID, true).
-				Update("is_active", false).Error; err != nil {
+				Updates(map[string]interface{}{"is_active": false, "updated_by": adminID}).Error; err != nil {
 				return err
 			}
 		}
 
+		challenge.UpdatedBy = adminID
 		return tx.Save(&challenge).Error
 	})
 	if err != nil {
@@ -123,8 +125,8 @@ func AdminUpdateChallenge(id, title, description, gameType string, rewardXP, rew
 
 // Challenges are deactivated instead of physically deleted so historical
 // progress and session references remain intact.
-func AdminDeleteChallenge(id string) (string, int) {
-	result := config.DB.Model(&models.WeeklyChallenge{}).Where("id = ?", id).Update("is_active", false)
+func AdminDeleteChallenge(adminID *uint, id string) (string, int) {
+	result := config.DB.Model(&models.WeeklyChallenge{}).Where("id = ?", id).Updates(map[string]interface{}{"is_active": false, "updated_by": adminID})
 	if result.Error != nil {
 		return "Gagal menonaktifkan tantangan", fiber.StatusInternalServerError
 	}

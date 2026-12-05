@@ -69,7 +69,7 @@ func CreateBattleRoom(playerID uint) (*CreateRoomResult, error) {
 		RoomCode: GenerateRoomCode(), HostPlayerID: playerID,
 		Status: "WAITING", ExpiredAt: &expiredAt, IsBot: false,
 	}
-	if err := config.DB.Create(&room).Error; err != nil {
+	if err := createRoomWithUniqueCode(config.DB, &room); err != nil {
 		return nil, err
 	}
 

@@ -28,17 +28,26 @@ func AdminCreateLocationFact(c *fiber.Ctx) error {
 
 	locID := parseUint(locationID)
 	fact := models.LocationFact{
+		CreatedBy:  auditAdminID(c),
 		LocationID: locID,
 		Fact:       input.Fact,
 	}
 
-	config.DB.Create(&fact)
+	if err := config.DB.Create(&fact).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"message": "Gagal membuat fakta lokasi"})
+	}
 
 	return c.Status(201).JSON(fact)
 }
 
 func AdminDeleteLocationFact(c *fiber.Ctx) error {
 	id := c.Params("id")
-	config.DB.Delete(&models.LocationFact{}, id)
+	result := config.DB.Delete(&models.LocationFact{}, id)
+	if result.Error != nil {
+		return c.Status(500).JSON(fiber.Map{"message": "Gagal menghapus fakta lokasi"})
+	}
+	if result.RowsAffected == 0 {
+		return c.Status(404).JSON(fiber.Map{"message": "Fakta lokasi tidak ditemukan"})
+	}
 	return c.JSON(fiber.Map{"message": "Fakta berhasil dihapus"})
 }

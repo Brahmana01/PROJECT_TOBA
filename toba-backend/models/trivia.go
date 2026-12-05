@@ -3,6 +3,8 @@ package models
 import "time"
 
 type TriviaCategory struct {
+	CreatedBy       *uint      `gorm:"column:created_by" json:"-"`
+	UpdatedBy       *uint      `gorm:"column:updated_by" json:"-"`
 	ID              uint       `gorm:"primaryKey" json:"id"`
 	Name            string     `json:"name"`
 	Description     string     `json:"description"`
@@ -19,8 +21,10 @@ type TriviaCategory struct {
 }
 
 type TriviaQuestion struct {
+	CreatedBy   *uint                  `gorm:"column:created_by" json:"-"`
+	UpdatedBy   *uint                  `gorm:"column:updated_by" json:"-"`
 	ID          uint                   `gorm:"primaryKey" json:"id"`
-	CategoryID  uint                   `json:"category_id"`
+	CategoryID  uint                   `gorm:"not null" json:"category_id"`
 	Question    string                 `json:"question"`
 	Explanation string                 `json:"explanation"`
 	IsActive    bool                   `json:"is_active"`
@@ -34,7 +38,7 @@ type TriviaQuestion struct {
 
 type TriviaQuestionOption struct {
 	ID         uint   `gorm:"primaryKey" json:"id"`
-	QuestionID uint   `json:"question_id"`
+	QuestionID uint   `gorm:"not null" json:"question_id"`
 	OptionText string `json:"option_text"`
 	IsCorrect  bool   `json:"is_correct"`
 
@@ -42,9 +46,10 @@ type TriviaQuestionOption struct {
 }
 
 type PlayerTriviaHistory struct {
+	QuizSessionID *uint     `json:"-"`
 	ID            uint      `gorm:"primaryKey" json:"id"`
-	PlayerID      uint      `json:"player_id"`
-	CategoryID    uint      `json:"category_id"`
+	PlayerID      uint      `gorm:"not null" json:"player_id"`
+	CategoryID    uint      `gorm:"not null" json:"category_id"`
 	Score         int       `json:"score"`
 	CorrectAnswer int       `json:"correct_answer"`
 	WrongAnswer   int       `json:"wrong_answer"`
@@ -59,9 +64,9 @@ type PlayerTriviaHistory struct {
 
 type PlayerTriviaAnswer struct {
 	ID               uint      `gorm:"primaryKey" json:"id"`
-	HistoryID        uint      `json:"history_id"`
-	QuestionID       uint      `json:"question_id"`
-	SelectedOptionID uint      `json:"selected_option_id"`
+	HistoryID        uint      `gorm:"not null" json:"history_id"`
+	QuestionID       uint      `gorm:"not null" json:"question_id"`
+	SelectedOptionID *uint     `json:"selected_option_id"`
 	IsCorrect        bool      `json:"is_correct"`
 	AnsweredAt       time.Time `json:"answered_at"`
 
@@ -70,6 +75,7 @@ type PlayerTriviaAnswer struct {
 }
 
 type GameSetting struct {
+	UpdatedBy    *uint     `gorm:"column:updated_by" json:"-"`
 	ID           uint      `gorm:"primaryKey" json:"id"`
 	SettingKey   string    `gorm:"unique" json:"setting_key"`
 	SettingValue string    `json:"setting_value"`

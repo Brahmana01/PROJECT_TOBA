@@ -72,6 +72,7 @@ func AdminCreateGalleryCard(c *fiber.Ctx) error {
 		}
 
 		card = models.GalleryCard{
+			CreatedBy: auditAdminID(c), UpdatedBy: auditAdminID(c),
 			LocationID:  input.LocationID,
 			Title:       input.Title,
 			Image:       input.Image,
@@ -141,6 +142,7 @@ func AdminUpdateGalleryCard(c *fiber.Ctx) error {
 	card.Title = input.Title
 	card.Image = input.Image
 	card.Description = input.Description
+	card.UpdatedBy = auditAdminID(c)
 	if err := config.DB.Save(&card).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"message": "Gagal memperbarui kartu Gallery",

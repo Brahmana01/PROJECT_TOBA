@@ -363,6 +363,7 @@ func SubmitTrivia(
 		}
 
 		history := models.PlayerTriviaHistory{
+			QuizSessionID: models.OptionalID(finalize.Session.ID),
 			PlayerID:      playerID,
 			CategoryID:    categoryID,
 			Score:         correct,
@@ -380,7 +381,7 @@ func SubmitTrivia(
 			if err := tx.Create(&models.PlayerTriviaAnswer{
 				HistoryID:        history.ID,
 				QuestionID:       answer.QuestionID,
-				SelectedOptionID: answer.SelectedOptionID,
+				SelectedOptionID: models.OptionalID(answer.SelectedOptionID),
 				IsCorrect:        answer.IsCorrect,
 				AnsweredAt:       time.Now(),
 			}).Error; err != nil {

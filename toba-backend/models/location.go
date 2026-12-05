@@ -3,6 +3,8 @@ package models
 import "time"
 
 type Location struct {
+	CreatedBy      *uint      `gorm:"column:created_by" json:"-"`
+	UpdatedBy      *uint      `gorm:"column:updated_by" json:"-"`
 	ID             uint       `gorm:"primaryKey" json:"id"`
 	Name           string     `json:"name"`
 	Description    string     `json:"description"`
@@ -24,8 +26,9 @@ type Location struct {
 }
 
 type LocationFact struct {
+	CreatedBy  *uint     `gorm:"column:created_by" json:"-"`
 	ID         uint      `gorm:"primaryKey" json:"id"`
-	LocationID uint      `json:"location_id"`
+	LocationID uint      `gorm:"not null" json:"location_id"`
 	Fact       string    `json:"fact"`
 	CreatedAt  time.Time `json:"created_at"`
 
@@ -33,8 +36,10 @@ type LocationFact struct {
 }
 
 type LocationQuestion struct {
+	CreatedBy   *uint                    `gorm:"column:created_by" json:"-"`
+	UpdatedBy   *uint                    `gorm:"column:updated_by" json:"-"`
 	ID          uint                     `gorm:"primaryKey" json:"id"`
-	LocationID  uint                     `json:"location_id"`
+	LocationID  uint                     `gorm:"not null" json:"location_id"`
 	Question    string                   `json:"question"`
 	Explanation string                   `json:"explanation"`
 	IsActive    bool                     `json:"is_active"`
@@ -45,7 +50,7 @@ type LocationQuestion struct {
 
 type LocationQuestionOption struct {
 	ID         uint   `gorm:"primaryKey" json:"id"`
-	QuestionID uint   `json:"question_id"`
+	QuestionID uint   `gorm:"not null" json:"question_id"`
 	OptionText string `json:"option_text"`
 	IsCorrect  bool   `json:"is_correct"`
 
@@ -54,8 +59,8 @@ type LocationQuestionOption struct {
 
 type PlayerLocationProgress struct {
 	ID            uint       `gorm:"primaryKey" json:"id"`
-	PlayerID      uint       `json:"player_id"`
-	LocationID    uint       `json:"location_id"`
+	PlayerID      uint       `gorm:"not null" json:"player_id"`
+	LocationID    uint       `gorm:"not null" json:"location_id"`
 	AttemptCount  int        `json:"attempt_count"`
 	Score         int        `json:"score"`
 	BestScore     int        `json:"best_score"`

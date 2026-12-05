@@ -3,6 +3,8 @@ package models
 import "time"
 
 type WeeklyChallenge struct {
+	CreatedBy   *uint     `gorm:"column:created_by" json:"-"`
+	UpdatedBy   *uint     `gorm:"column:updated_by" json:"-"`
 	ID          uint      `gorm:"primaryKey" json:"id"`
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
@@ -45,14 +47,15 @@ type WeeklyChallengeSession struct {
 }
 
 type PlayerChallengeProgress struct {
-	ID             uint       `gorm:"primaryKey" json:"id"`
-	PlayerID       uint       `json:"player_id"`
-	ChallengeID    uint       `json:"challenge_id"`
-	IsCompleted    bool       `json:"is_completed"`
-	Score          int        `json:"score"`
-	ScoreValidated bool       `gorm:"not null;default:false" json:"-"`
-	CompletedAt    *time.Time `json:"completed_at"`
-	CreatedAt      time.Time  `json:"created_at"`
+	ChallengeSessionID *uint      `json:"-"`
+	ID                 uint       `gorm:"primaryKey" json:"id"`
+	PlayerID           uint       `gorm:"not null" json:"player_id"`
+	ChallengeID        uint       `gorm:"not null" json:"challenge_id"`
+	IsCompleted        bool       `json:"is_completed"`
+	Score              int        `json:"score"`
+	ScoreValidated     bool       `gorm:"not null;default:false" json:"-"`
+	CompletedAt        *time.Time `json:"completed_at"`
+	CreatedAt          time.Time  `json:"created_at"`
 
 	Player    Player          `gorm:"foreignKey:PlayerID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 	Challenge WeeklyChallenge `gorm:"foreignKey:ChallengeID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`

@@ -3,6 +3,8 @@ package models
 import "time"
 
 type BattleQuestion struct {
+	CreatedBy   *uint                  `gorm:"column:created_by" json:"-"`
+	UpdatedBy   *uint                  `gorm:"column:updated_by" json:"-"`
 	ID          uint                   `gorm:"primaryKey" json:"id"`
 	Question    string                 `json:"question"`
 	Explanation string                 `json:"explanation"`
@@ -17,7 +19,7 @@ type BattleQuestion struct {
 
 type BattleQuestionOption struct {
 	ID         uint   `gorm:"primaryKey" json:"id"`
-	QuestionID uint   `json:"question_id"`
+	QuestionID uint   `gorm:"not null" json:"question_id"`
 	OptionText string `json:"option_text"`
 	IsCorrect  bool   `json:"is_correct"`
 
@@ -26,8 +28,8 @@ type BattleQuestionOption struct {
 
 type BattleRoom struct {
 	ID               uint       `gorm:"primaryKey" json:"id"`
-	RoomCode         string     `json:"room_code"`
-	HostPlayerID     uint       `json:"host_player_id"`
+	RoomCode         string     `gorm:"not null" json:"room_code"`
+	HostPlayerID     uint       `gorm:"not null" json:"host_player_id"`
 	GuestPlayerID    *uint      `json:"guest_player_id,omitempty"`
 	WinnerPlayerID   *uint      `json:"winner_player_id,omitempty"`
 	Status           string     `json:"status"`
@@ -51,9 +53,9 @@ type BattleRoom struct {
 
 type BattleRoomQuestion struct {
 	ID            uint `gorm:"primaryKey" json:"id"`
-	RoomID        uint `json:"room_id"`
-	QuestionID    uint `json:"question_id"`
-	QuestionOrder int  `json:"question_order"`
+	RoomID        uint `gorm:"not null" json:"room_id"`
+	QuestionID    uint `gorm:"not null" json:"question_id"`
+	QuestionOrder int  `gorm:"not null" json:"question_order"`
 
 	Room     BattleRoom     `gorm:"foreignKey:RoomID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
 	Question BattleQuestion `gorm:"foreignKey:QuestionID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"-"`
@@ -61,10 +63,10 @@ type BattleRoomQuestion struct {
 
 type BattleAnswer struct {
 	ID               uint      `gorm:"primaryKey" json:"id"`
-	RoomID           uint      `json:"room_id"`
-	PlayerID         uint      `json:"player_id"`
-	QuestionID       uint      `json:"question_id"`
-	SelectedOptionID uint      `json:"selected_option_id"`
+	RoomID           uint      `gorm:"not null" json:"room_id"`
+	PlayerID         uint      `gorm:"not null" json:"player_id"`
+	QuestionID       uint      `gorm:"not null" json:"question_id"`
+	SelectedOptionID *uint     `json:"selected_option_id"`
 	IsCorrect        bool      `json:"is_correct"`
 	AnsweredAt       time.Time `json:"answered_at"`
 
