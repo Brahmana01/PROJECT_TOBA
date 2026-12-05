@@ -13,8 +13,10 @@ func RegisterRoutes(
 ) {
 	RegisterPublicRoutes(api, authLimiter)
 
-	auth := api.Group("/", middleware.AuthMiddleware)
 	adminAuth := api.Group("/admin", middleware.AdminAuthMiddleware)
+	RegisterAdminRoutes(adminAuth)
+
+	auth := api.Group("/", middleware.AuthMiddleware)
 
 	RegisterPlayerRoutes(auth)
 	RegisterLocationRoutes(auth)
@@ -22,7 +24,6 @@ func RegisterRoutes(
 	RegisterBattleRoutes(auth)
 	RegisterChallengeRoutes(auth)
 
-	RegisterAdminRoutes(adminAuth)
 	RegisterWSRoutes(app)
 	RegisterStaticRoutes(app)
 }
