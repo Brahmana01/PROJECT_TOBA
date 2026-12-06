@@ -1,0 +1,553 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="73" result="Passed" total="73" passed="73" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:14Z" duration="0.1063575">
+  <test-suite type="TestSuite" id="1120" name="TOBA" fullname="TOBA" runstate="Runnable" testcasecount="73" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:14Z" duration="0.106358" total="73" passed="73" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1105" name="TOBA.Tests.EditMode.dll" fullname="D:/PROJECT_TOBA/toba-app/toba/Library/ScriptAssemblies/TOBA.Tests.EditMode.dll" runstate="Runnable" testcasecount="73" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:14Z" duration="0.104249" total="73" passed="73" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="20292" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="U01_ApplicationInitializationTests" fullname="U01_ApplicationInitializationTests" classname="U01_ApplicationInitializationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001594" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1002" name="MissingCanvasRejected" fullname="U01_ApplicationInitializationTests.MissingCanvasRejected" methodname="MissingCanvasRejected" classname="U01_ApplicationInitializationTests" runstate="Runnable" seed="456379737" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001175" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[MainApp] MainCanvas gagal dibuat.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1003" name="U02_ScreenNavigationTests" fullname="U02_ScreenNavigationTests" classname="U02_ScreenNavigationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.005223" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1004" name="NullScreenRejected" fullname="U02_ScreenNavigationTests.NullScreenRejected" methodname="NullScreenRejected" classname="U02_ScreenNavigationTests" runstate="Runnable" seed="2042818954" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001414" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ScreenManager] Screen baru null. Perpindahan dibatalkan.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1005" name="U03_DataModelsTests" fullname="U03_DataModelsTests" classname="U03_DataModelsTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.009928" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1009" name="AuthId" fullname="U03_DataModelsTests.AuthId" classname="U03_DataModelsTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001650" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1006" name="AuthId(&quot;{\&quot;id\&quot;:7}&quot;,7)" fullname="U03_DataModelsTests.AuthId(&quot;{\&quot;id\&quot;:7}&quot;,7)" methodname="AuthId" classname="U03_DataModelsTests" runstate="Runnable" seed="1865264197" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000408" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1007" name="AuthId(&quot;{\&quot;data\&quot;:{\&quot;id\&quot;:9}}&quot;,9)" fullname="U03_DataModelsTests.AuthId(&quot;{\&quot;data\&quot;:{\&quot;id\&quot;:9}}&quot;,9)" methodname="AuthId" classname="U03_DataModelsTests" runstate="Runnable" seed="1898292836" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000276" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1008" name="AuthId(&quot;{}&quot;,0)" fullname="U03_DataModelsTests.AuthId(&quot;{}&quot;,0)" methodname="AuthId" classname="U03_DataModelsTests" runstate="Runnable" seed="588777711" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000124" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-suite type="ParameterizedMethod" id="1012" name="AuthName" fullname="U03_DataModelsTests.AuthName" classname="U03_DataModelsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.003438" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1010" name="AuthName(&quot;{}&quot;,&quot;Pemain&quot;)" fullname="U03_DataModelsTests.AuthName(&quot;{}&quot;,&quot;Pemain&quot;)" methodname="AuthName" classname="U03_DataModelsTests" runstate="Runnable" seed="1564754995" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000298" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1011" name="AuthName(&quot;{\&quot;name\&quot;:\&quot;Ari\&quot;}&quot;,&quot;Ari&quot;)" fullname="U03_DataModelsTests.AuthName(&quot;{\&quot;name\&quot;:\&quot;Ari\&quot;}&quot;,&quot;Ari&quot;)" methodname="AuthName" classname="U03_DataModelsTests" runstate="Runnable" seed="1468258650" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000195" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1013" name="U04_APIResponseHandlingTests" fullname="U04_APIResponseHandlingTests" classname="U04_APIResponseHandlingTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.004148" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1018" name="ErrorMessage" fullname="U04_APIResponseHandlingTests.ErrorMessage" classname="U04_APIResponseHandlingTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001712" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1014" name="ErrorMessage(&quot;{\&quot;message\&quot;:\&quot; gagal \&quot;}&quot;,&quot;gagal&quot;)" fullname="U04_APIResponseHandlingTests.ErrorMessage(&quot;{\&quot;message\&quot;:\&quot; gagal \&quot;}&quot;,&quot;gagal&quot;)" methodname="ErrorMessage" classname="U04_APIResponseHandlingTests" runstate="Runnable" seed="1807620213" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000381" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1015" name="ErrorMessage(&quot;{}&quot;,null)" fullname="U04_APIResponseHandlingTests.ErrorMessage(&quot;{}&quot;,null)" methodname="ErrorMessage" classname="U04_APIResponseHandlingTests" runstate="Runnable" seed="771334250" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000246" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1016" name="ErrorMessage(&quot;invalid&quot;,null)" fullname="U04_APIResponseHandlingTests.ErrorMessage(&quot;invalid&quot;,null)" methodname="ErrorMessage" classname="U04_APIResponseHandlingTests" runstate="Runnable" seed="974730524" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000264" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1017" name="ErrorMessage(&quot;&quot;,null)" fullname="U04_APIResponseHandlingTests.ErrorMessage(&quot;&quot;,null)" methodname="ErrorMessage" classname="U04_APIResponseHandlingTests" runstate="Runnable" seed="1736098317" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000210" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1019" name="U05_PlayerAuthenticationUITests" fullname="U05_PlayerAuthenticationUITests" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.011064" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1030" name="Name" fullname="U05_PlayerAuthenticationUITests.Name" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001114" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1027" name="Name(&quot;A&quot;,False)" fullname="U05_PlayerAuthenticationUITests.Name(&quot;A&quot;,False)" methodname="Name" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="1256308566" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000334" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1028" name="Name(&quot;Ari&quot;,True)" fullname="U05_PlayerAuthenticationUITests.Name(&quot;Ari&quot;,True)" methodname="Name" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="1048798813" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000209" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1029" name="Name(&quot;Ari1&quot;,False)" fullname="U05_PlayerAuthenticationUITests.Name(&quot;Ari1&quot;,False)" methodname="Name" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="1590416141" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000116" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-suite type="ParameterizedMethod" id="1025" name="Pin" fullname="U05_PlayerAuthenticationUITests.Pin" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.005925" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1020" name="Pin(&quot;012345&quot;,True)" fullname="U05_PlayerAuthenticationUITests.Pin(&quot;012345&quot;,True)" methodname="Pin" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="1362942823" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000353" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1021" name="Pin(&quot;12345&quot;,False)" fullname="U05_PlayerAuthenticationUITests.Pin(&quot;12345&quot;,False)" methodname="Pin" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="734917830" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000152" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1022" name="Pin(&quot;1234567&quot;,False)" fullname="U05_PlayerAuthenticationUITests.Pin(&quot;1234567&quot;,False)" methodname="Pin" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="52249412" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000122" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1023" name="Pin(&quot;12A456&quot;,False)" fullname="U05_PlayerAuthenticationUITests.Pin(&quot;12A456&quot;,False)" methodname="Pin" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="2006847297" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000249" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1024" name="Pin(&quot;&quot;,False)" fullname="U05_PlayerAuthenticationUITests.Pin(&quot;&quot;,False)" methodname="Pin" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="1576149555" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000264" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1026" name="PinMismatch" fullname="U05_PlayerAuthenticationUITests.PinMismatch" methodname="PinMismatch" classname="U05_PlayerAuthenticationUITests" runstate="Runnable" seed="218515221" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000139" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1031" name="U06_CharacterSelectionTests" fullname="U06_CharacterSelectionTests" classname="U06_CharacterSelectionTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.019787" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1037" name="CharacterId" fullname="U06_CharacterSelectionTests.CharacterId" classname="U06_CharacterSelectionTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.002718" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1032" name="CharacterId(&quot;{\&quot;character_id\&quot;:1}&quot;,1,1)" fullname="U06_CharacterSelectionTests.CharacterId(&quot;{\&quot;character_id\&quot;:1}&quot;,1,1)" methodname="CharacterId" classname="U06_CharacterSelectionTests" runstate="Runnable" seed="913182931" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000406" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1033" name="CharacterId(&quot;{\&quot;character_id\&quot;:2}&quot;,1,2)" fullname="U06_CharacterSelectionTests.CharacterId(&quot;{\&quot;character_id\&quot;:2}&quot;,1,2)" methodname="CharacterId" classname="U06_CharacterSelectionTests" runstate="Runnable" seed="1734678143" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000380" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1034" name="CharacterId(&quot;{\&quot;data\&quot;:{\&quot;character_id\&quot;:2}}&quot;,1,2)" fullname="U06_CharacterSelectionTests.CharacterId(&quot;{\&quot;data\&quot;:{\&quot;character_id\&quot;:2}}&quot;,1,2)" methodname="CharacterId" classname="U06_CharacterSelectionTests" runstate="Runnable" seed="637785323" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000235" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1035" name="CharacterId(&quot;{}&quot;,2,2)" fullname="U06_CharacterSelectionTests.CharacterId(&quot;{}&quot;,2,2)" methodname="CharacterId" classname="U06_CharacterSelectionTests" runstate="Runnable" seed="890566719" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000209" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1036" name="CharacterId(&quot;{}&quot;,99,1)" fullname="U06_CharacterSelectionTests.CharacterId(&quot;{}&quot;,99,1)" methodname="CharacterId" classname="U06_CharacterSelectionTests" runstate="Runnable" seed="1745954099" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000193" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1038" name="U07_JelajahMapLogicTests" fullname="U07_JelajahMapLogicTests" classname="U07_JelajahMapLogicTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.010185" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1045" name="Complete" fullname="U07_JelajahMapLogicTests.Complete" classname="U07_JelajahMapLogicTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001622" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1043" name="Complete(2,True)" fullname="U07_JelajahMapLogicTests.Complete(2,True)" methodname="Complete" classname="U07_JelajahMapLogicTests" runstate="Runnable" seed="848389665" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000594" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1044" name="Complete(3,False)" fullname="U07_JelajahMapLogicTests.Complete(3,False)" methodname="Complete" classname="U07_JelajahMapLogicTests" runstate="Runnable" seed="677554378" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000423" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-suite type="ParameterizedMethod" id="1042" name="Unlock" fullname="U07_JelajahMapLogicTests.Unlock" classname="U07_JelajahMapLogicTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.004804" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1039" name="Unlock(1,0,True)" fullname="U07_JelajahMapLogicTests.Unlock(1,0,True)" methodname="Unlock" classname="U07_JelajahMapLogicTests" runstate="Runnable" seed="1578438549" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000498" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1040" name="Unlock(2,1,True)" fullname="U07_JelajahMapLogicTests.Unlock(2,1,True)" methodname="Unlock" classname="U07_JelajahMapLogicTests" runstate="Runnable" seed="1860504681" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000411" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1041" name="Unlock(3,2,False)" fullname="U07_JelajahMapLogicTests.Unlock(3,2,False)" methodname="Unlock" classname="U07_JelajahMapLogicTests" runstate="Runnable" seed="1126656382" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000318" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1046" name="U08_JelajahQuizLogicTests" fullname="U08_JelajahQuizLogicTests" classname="U08_JelajahQuizLogicTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.004110" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1049" name="MissingScreenDoesNotChangeAnswer" fullname="U08_JelajahQuizLogicTests.MissingScreenDoesNotChangeAnswer" classname="U08_JelajahQuizLogicTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001364" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1047" name="MissingScreenDoesNotChangeAnswer(False)" fullname="U08_JelajahQuizLogicTests.MissingScreenDoesNotChangeAnswer(False)" methodname="MissingScreenDoesNotChangeAnswer" classname="U08_JelajahQuizLogicTests" runstate="Runnable" seed="149263409" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000453" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1048" name="MissingScreenDoesNotChangeAnswer(True)" fullname="U08_JelajahQuizLogicTests.MissingScreenDoesNotChangeAnswer(True)" methodname="MissingScreenDoesNotChangeAnswer" classname="U08_JelajahQuizLogicTests" runstate="Runnable" seed="1182599289" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000480" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1050" name="U09_JelajahResultLogicTests" fullname="U09_JelajahResultLogicTests" classname="U09_JelajahResultLogicTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.003860" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1056" name="Stars" fullname="U09_JelajahResultLogicTests.Stars" classname="U09_JelajahResultLogicTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001591" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1051" name="Stars(0,0,0)" fullname="U09_JelajahResultLogicTests.Stars(0,0,0)" methodname="Stars" classname="U09_JelajahResultLogicTests" runstate="Runnable" seed="1806569036" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000281" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1052" name="Stars(10,10,3)" fullname="U09_JelajahResultLogicTests.Stars(10,10,3)" methodname="Stars" classname="U09_JelajahResultLogicTests" runstate="Runnable" seed="1272869051" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000174" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1053" name="Stars(6,10,2)" fullname="U09_JelajahResultLogicTests.Stars(6,10,2)" methodname="Stars" classname="U09_JelajahResultLogicTests" runstate="Runnable" seed="150487792" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000127" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1054" name="Stars(4,10,1)" fullname="U09_JelajahResultLogicTests.Stars(4,10,1)" methodname="Stars" classname="U09_JelajahResultLogicTests" runstate="Runnable" seed="797818305" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000111" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1055" name="Stars(3,10,0)" fullname="U09_JelajahResultLogicTests.Stars(3,10,0)" methodname="Stars" classname="U09_JelajahResultLogicTests" runstate="Runnable" seed="1792093673" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000112" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1057" name="U10_TriviaQuizLogicTests" fullname="U10_TriviaQuizLogicTests" classname="U10_TriviaQuizLogicTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.003428" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1060" name="MissingScreenDoesNotChangeAnswer" fullname="U10_TriviaQuizLogicTests.MissingScreenDoesNotChangeAnswer" classname="U10_TriviaQuizLogicTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001206" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1058" name="MissingScreenDoesNotChangeAnswer(False)" fullname="U10_TriviaQuizLogicTests.MissingScreenDoesNotChangeAnswer(False)" methodname="MissingScreenDoesNotChangeAnswer" classname="U10_TriviaQuizLogicTests" runstate="Runnable" seed="1145692187" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000453" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1059" name="MissingScreenDoesNotChangeAnswer(True)" fullname="U10_TriviaQuizLogicTests.MissingScreenDoesNotChangeAnswer(True)" methodname="MissingScreenDoesNotChangeAnswer" classname="U10_TriviaQuizLogicTests" runstate="Runnable" seed="233385953" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000331" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1061" name="U11_TriviaResultLogicTests" fullname="U11_TriviaResultLogicTests" classname="U11_TriviaResultLogicTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.004074" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1067" name="Stars" fullname="U11_TriviaResultLogicTests.Stars" classname="U11_TriviaResultLogicTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001900" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1062" name="Stars(0,0,0)" fullname="U11_TriviaResultLogicTests.Stars(0,0,0)" methodname="Stars" classname="U11_TriviaResultLogicTests" runstate="Runnable" seed="1144428565" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000379" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1063" name="Stars(10,10,3)" fullname="U11_TriviaResultLogicTests.Stars(10,10,3)" methodname="Stars" classname="U11_TriviaResultLogicTests" runstate="Runnable" seed="1346063487" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000258" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1064" name="Stars(8,10,2)" fullname="U11_TriviaResultLogicTests.Stars(8,10,2)" methodname="Stars" classname="U11_TriviaResultLogicTests" runstate="Runnable" seed="112509264" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000180" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1065" name="Stars(6,10,1)" fullname="U11_TriviaResultLogicTests.Stars(6,10,1)" methodname="Stars" classname="U11_TriviaResultLogicTests" runstate="Runnable" seed="704135447" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000158" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1066" name="Stars(5,10,0)" fullname="U11_TriviaResultLogicTests.Stars(5,10,0)" methodname="Stars" classname="U11_TriviaResultLogicTests" runstate="Runnable" seed="1107903438" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000157" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1068" name="U12_BattleGameLogicTests" fullname="U12_BattleGameLogicTests" classname="U12_BattleGameLogicTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.003962" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1070" name="GuestScore" fullname="U12_BattleGameLogicTests.GuestScore" methodname="GuestScore" classname="U12_BattleGameLogicTests" runstate="Runnable" seed="132811980" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000479" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1069" name="HostScore" fullname="U12_BattleGameLogicTests.HostScore" methodname="HostScore" classname="U12_BattleGameLogicTests" runstate="Runnable" seed="1099574444" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000227" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1072" name="MissingScreenRejectsAnswer" fullname="U12_BattleGameLogicTests.MissingScreenRejectsAnswer" methodname="MissingScreenRejectsAnswer" classname="U12_BattleGameLogicTests" runstate="Runnable" seed="2121567510" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000293" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1071" name="Winner" fullname="U12_BattleGameLogicTests.Winner" methodname="Winner" classname="U12_BattleGameLogicTests" runstate="Runnable" seed="1217011248" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000121" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1073" name="U13_BattleWebSocketMessageParserTests" fullname="U13_BattleWebSocketMessageParserTests" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.003685" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1079" name="EnvelopeType" fullname="U13_BattleWebSocketMessageParserTests.EnvelopeType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.001333" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1074" name="EnvelopeType(&quot;START&quot;)" fullname="U13_BattleWebSocketMessageParserTests.EnvelopeType(&quot;START&quot;)" methodname="EnvelopeType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" seed="1628847358" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000256" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1075" name="EnvelopeType(&quot;DISCONNECT&quot;)" fullname="U13_BattleWebSocketMessageParserTests.EnvelopeType(&quot;DISCONNECT&quot;)" methodname="EnvelopeType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" seed="1649166622" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000166" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1076" name="EnvelopeType(&quot;ANSWER&quot;)" fullname="U13_BattleWebSocketMessageParserTests.EnvelopeType(&quot;ANSWER&quot;)" methodname="EnvelopeType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" seed="1107877134" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000114" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1077" name="EnvelopeType(&quot;SCORE_UPDATE&quot;)" fullname="U13_BattleWebSocketMessageParserTests.EnvelopeType(&quot;SCORE_UPDATE&quot;)" methodname="EnvelopeType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" seed="2069982815" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000104" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1078" name="EnvelopeType(&quot;FINISH&quot;)" fullname="U13_BattleWebSocketMessageParserTests.EnvelopeType(&quot;FINISH&quot;)" methodname="EnvelopeType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" seed="1543035061" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000103" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1080" name="MissingType" fullname="U13_BattleWebSocketMessageParserTests.MissingType" methodname="MissingType" classname="U13_BattleWebSocketMessageParserTests" runstate="Runnable" seed="204709735" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000112" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1081" name="U14_WeeklyChallengeLogicTests" fullname="U14_WeeklyChallengeLogicTests" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.003449" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1087" name="CategorizePayload" fullname="U14_WeeklyChallengeLogicTests.CategorizePayload" methodname="CategorizePayload" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" seed="583720223" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000305" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1083" name="GuessImagePayload" fullname="U14_WeeklyChallengeLogicTests.GuessImagePayload" methodname="GuessImagePayload" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" seed="878041184" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000170" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1082" name="MatchingPayload" fullname="U14_WeeklyChallengeLogicTests.MatchingPayload" methodname="MatchingPayload" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" seed="1963994916" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000133" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1085" name="MemoryCardPayload" fullname="U14_WeeklyChallengeLogicTests.MemoryCardPayload" methodname="MemoryCardPayload" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" seed="461899208" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000147" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1086" name="OrderPayload" fullname="U14_WeeklyChallengeLogicTests.OrderPayload" methodname="OrderPayload" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" seed="493072090" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000130" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1084" name="WordArrangePayload" fullname="U14_WeeklyChallengeLogicTests.WordArrangePayload" methodname="WordArrangePayload" classname="U14_WeeklyChallengeLogicTests" runstate="Runnable" seed="1308410767" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000123" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1088" name="U15_PlayerProgressDisplayTests" fullname="U15_PlayerProgressDisplayTests" classname="U15_PlayerProgressDisplayTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.002941" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1090" name="Level" fullname="U15_PlayerProgressDisplayTests.Level" methodname="Level" classname="U15_PlayerProgressDisplayTests" runstate="Runnable" seed="70656654" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000273" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1091" name="Stars" fullname="U15_PlayerProgressDisplayTests.Stars" methodname="Stars" classname="U15_PlayerProgressDisplayTests" runstate="Runnable" seed="335062140" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000146" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1092" name="Title" fullname="U15_PlayerProgressDisplayTests.Title" methodname="Title" classname="U15_PlayerProgressDisplayTests" runstate="Runnable" seed="186846437" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000111" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1089" name="XP" fullname="U15_PlayerProgressDisplayTests.XP" methodname="XP" classname="U15_PlayerProgressDisplayTests" runstate="Runnable" seed="1276811675" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000105" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1093" name="U16_AchievementDisplayTests" fullname="U16_AchievementDisplayTests" classname="U16_AchievementDisplayTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.004046" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1094" name="Claimed" fullname="U16_AchievementDisplayTests.Claimed" methodname="Claimed" classname="U16_AchievementDisplayTests" runstate="Runnable" seed="1149104050" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000339" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1096" name="NestedAchievement" fullname="U16_AchievementDisplayTests.NestedAchievement" methodname="NestedAchievement" classname="U16_AchievementDisplayTests" runstate="Runnable" seed="1703776856" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000165" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1095" name="Unclaimed" fullname="U16_AchievementDisplayTests.Unclaimed" methodname="Unclaimed" classname="U16_AchievementDisplayTests" runstate="Runnable" seed="1014850609" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:13Z" duration="0.000153" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1097" name="U17_GalleryDisplayTests" fullname="U17_GalleryDisplayTests" classname="U17_GalleryDisplayTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-06 07:56:13Z" end-time="2026-12-06 07:56:14Z" duration="0.003093" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1099" name="Locked" fullname="U17_GalleryDisplayTests.Locked" methodname="Locked" classname="U17_GalleryDisplayTests" runstate="Runnable" seed="1428611520" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.000306" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1100" name="NestedCard" fullname="U17_GalleryDisplayTests.NestedCard" methodname="NestedCard" classname="U17_GalleryDisplayTests" runstate="Runnable" seed="972222820" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.000150" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1098" name="Owned" fullname="U17_GalleryDisplayTests.Owned" methodname="Owned" classname="U17_GalleryDisplayTests" runstate="Runnable" seed="1938937587" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.000128" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1101" name="U18_OfflineCacheQueueTests" fullname="U18_OfflineCacheQueueTests" classname="U18_OfflineCacheQueueTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.003892" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1102" name="CacheRoundTrip" fullname="U18_OfflineCacheQueueTests.CacheRoundTrip" methodname="CacheRoundTrip" classname="U18_OfflineCacheQueueTests" runstate="Runnable" seed="1939760264" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.001034" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1103" name="EmptyEndpointRejected" fullname="U18_OfflineCacheQueueTests.EmptyEndpointRejected" methodname="EmptyEndpointRejected" classname="U18_OfflineCacheQueueTests" runstate="Runnable" seed="1031021810" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.000168" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1104" name="EmptyPayloadRejected" fullname="U18_OfflineCacheQueueTests.EmptyPayloadRejected" methodname="EmptyPayloadRejected" classname="U18_OfflineCacheQueueTests" runstate="Runnable" seed="275092795" result="Passed" start-time="2026-12-06 07:56:14Z" end-time="2026-12-06 07:56:14Z" duration="0.000157" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/Brahmana P/AppData/LocalLow/DefaultCompany/TOBA\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="30" failures="0" errors="0" time="11.7232273">
+    <testsuite name="tests/01-admin-login.test.tsx" timestamp="2026-12-06T09:56:09.816Z" hostname="LAPTOP-FN2IBQKP" tests="1" failures="0" errors="0" skipped="0" time="0.1620052">
+        <testcase classname="tests/01-admin-login.test.tsx" name="Username dan password wajib diisi" time="0.159591">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/02-dashboard.test.tsx" timestamp="2026-12-06T09:56:09.819Z" hostname="LAPTOP-FN2IBQKP" tests="3" failures="0" errors="0" skipped="0" time="1.218545">
+        <testcase classname="tests/02-dashboard.test.tsx" name="Menampilkan judul Selamat datang, Admin!" time="0.6942611">
+            <system-err>
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/02-dashboard.test.tsx" name="Meminta data melalui getAdminStats" time="0.1428904">
+            <system-err>
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/02-dashboard.test.tsx" name="Meminta data melalui getAllPlayers" time="0.3772515">
+            <system-err>
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+            </system-err>
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/03-locations.test.tsx" timestamp="2026-12-06T09:56:09.824Z" hostname="LAPTOP-FN2IBQKP" tests="2" failures="0" errors="0" skipped="0" time="1.175664">
+        <testcase classname="tests/03-locations.test.tsx" name="Menampilkan judul Kelola Lokasi Jelajah" time="1.1212242">
+        </testcase>
+        <testcase classname="tests/03-locations.test.tsx" name="Meminta data melalui adminGetLocations" time="0.0471676">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/04-location-facts.test.tsx" timestamp="2026-12-06T09:56:09.826Z" hostname="LAPTOP-FN2IBQKP" tests="1" failures="0" errors="0" skipped="0" time="0.0140523">
+        <testcase classname="tests/04-location-facts.test.tsx" name="Kontrak API adminCreateFact" time="0.0100566">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/05-jelajah-questions.test.tsx" timestamp="2026-12-06T09:56:09.827Z" hostname="LAPTOP-FN2IBQKP" tests="1" failures="0" errors="0" skipped="0" time="0.0100818">
+        <testcase classname="tests/05-jelajah-questions.test.tsx" name="Kontrak API adminGetLocQuestions" time="0.0069573">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/06-trivia-categories.test.tsx" timestamp="2026-12-06T09:56:09.829Z" hostname="LAPTOP-FN2IBQKP" tests="2" failures="0" errors="0" skipped="0" time="1.0016745">
+        <testcase classname="tests/06-trivia-categories.test.tsx" name="Menampilkan judul Kelola Trivia Budaya" time="0.9239183">
+        </testcase>
+        <testcase classname="tests/06-trivia-categories.test.tsx" name="Meminta data melalui adminGetTriviaCategories" time="0.0731939">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/07-trivia-questions.test.tsx" timestamp="2026-12-06T09:56:09.831Z" hostname="LAPTOP-FN2IBQKP" tests="1" failures="0" errors="0" skipped="0" time="0.0091497">
+        <testcase classname="tests/07-trivia-questions.test.tsx" name="Kontrak API adminGetTriviaQuestions" time="0.00645">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/08-battle-questions.test.tsx" timestamp="2026-12-06T09:56:09.832Z" hostname="LAPTOP-FN2IBQKP" tests="3" failures="0" errors="0" skipped="0" time="0.9803882">
+        <testcase classname="tests/08-battle-questions.test.tsx" name="Menampilkan judul Bank Soal Battle Quiz" time="0.4393356">
+        </testcase>
+        <testcase classname="tests/08-battle-questions.test.tsx" name="Meminta data melalui adminGetBattleQuestions" time="0.0506183">
+        </testcase>
+        <testcase classname="tests/08-battle-questions.test.tsx" name="Menolak pertanyaan kosong" time="0.4866083">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/09-achievement.test.tsx" timestamp="2026-12-06T09:56:09.834Z" hostname="LAPTOP-FN2IBQKP" tests="2" failures="0" errors="0" skipped="0" time="1.4384017">
+        <testcase classname="tests/09-achievement.test.tsx" name="Menampilkan judul Kelola Achievement" time="1.3164184">
+        </testcase>
+        <testcase classname="tests/09-achievement.test.tsx" name="Meminta data melalui adminGetAchievements" time="0.1176402">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/10-gallery.test.tsx" timestamp="2026-12-06T09:56:09.836Z" hostname="LAPTOP-FN2IBQKP" tests="1" failures="0" errors="0" skipped="0" time="0.0098779">
+        <testcase classname="tests/10-gallery.test.tsx" name="Kontrak API adminGetGallery" time="0.0071714">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/11-players.test.tsx" timestamp="2026-12-06T09:56:09.837Z" hostname="LAPTOP-FN2IBQKP" tests="2" failures="0" errors="0" skipped="0" time="0.7070531">
+        <testcase classname="tests/11-players.test.tsx" name="Meminta data melalui getAllPlayers" time="0.5976747">
+        </testcase>
+        <testcase classname="tests/11-players.test.tsx" name="Menampilkan input pencarian pemain" time="0.097075">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/12-statistics.test.tsx" timestamp="2026-12-06T09:56:09.839Z" hostname="LAPTOP-FN2IBQKP" tests="3" failures="0" errors="0" skipped="0" time="1.259293">
+        <testcase classname="tests/12-statistics.test.tsx" name="Menampilkan judul Statistik Pemain" time="0.7082212">
+            <system-err>
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/12-statistics.test.tsx" name="Meminta data melalui getAdminStats" time="0.1596292">
+            <system-err>
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+            </system-err>
+        </testcase>
+        <testcase classname="tests/12-statistics.test.tsx" name="Meminta data melalui getAllPlayers" time="0.3887403">
+            <system-err>
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+            </system-err>
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/14-music-upload.test.tsx" timestamp="2026-12-06T09:56:09.843Z" hostname="LAPTOP-FN2IBQKP" tests="3" failures="0" errors="0" skipped="0" time="1.7893948">
+        <testcase classname="tests/14-music-upload.test.tsx" name="Menampilkan judul Kelola Musik &amp; Audio" time="1.3826015">
+        </testcase>
+        <testcase classname="tests/14-music-upload.test.tsx" name="Meminta data melalui adminGetMusic" time="0.2226901">
+        </testcase>
+        <testcase classname="tests/14-music-upload.test.tsx" name="Membatasi pilihan ekstensi audio pada input" time="0.178292">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/15-settings.test.tsx" timestamp="2026-12-06T09:56:09.845Z" hostname="LAPTOP-FN2IBQKP" tests="2" failures="0" errors="0" skipped="0" time="0.7215563">
+        <testcase classname="tests/15-settings.test.tsx" name="Menampilkan judul Pengaturan Game" time="0.6792859">
+        </testcase>
+        <testcase classname="tests/15-settings.test.tsx" name="Meminta data melalui adminGetSettings" time="0.0324293">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/16-weekly-challenges.test.tsx" timestamp="2026-12-06T09:56:09.846Z" hostname="LAPTOP-FN2IBQKP" tests="2" failures="0" errors="0" skipped="0" time="1.2149866">
+        <testcase classname="tests/16-weekly-challenges.test.tsx" name="Menampilkan judul Tantangan Mingguan" time="1.1504379">
+        </testcase>
+        <testcase classname="tests/16-weekly-challenges.test.tsx" name="Meminta daftar tantangan" time="0.0558555">
+        </testcase>
+    </testsuite>
+    <testsuite name="tests/17-api-response.test.tsx" timestamp="2026-12-06T09:56:09.848Z" hostname="LAPTOP-FN2IBQKP" tests="1" failures="0" errors="0" skipped="0" time="0.0111032">
+        <testcase classname="tests/17-api-response.test.tsx" name="Kontrak API getAllPlayers" time="0.0072612">
+        </testcase>
+    </testsuite>
+</testsuites>
