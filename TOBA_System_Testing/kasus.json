@@ -1,0 +1,513 @@
+[
+  {
+    "id": 1,
+    "title": "Menjalankan aplikasi TOBA",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 2,
+    "title": "Memilih karakter Ucok atau Butet",
+    "kind": "game",
+    "scope": "Pemilihan pada form, bukan penerapan setelah registrasi.",
+    "partial": true
+  },
+  {
+    "id": 3,
+    "title": "Melakukan registrasi pemain baru",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 4,
+    "title": "Melakukan login pemain",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 5,
+    "title": "Melakukan login dengan PIN salah",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 6,
+    "title": "Menjalankan kembali aplikasi dengan sesi aktif",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 7,
+    "title": "Melakukan logout",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 8,
+    "title": "Login akun yang sama pada perangkat berbeda",
+    "kind": "game",
+    "scope": "Dua device_id API, belum dua HP.",
+    "partial": true
+  },
+  {
+    "id": 9,
+    "title": "Membuka Main Menu",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 10,
+    "title": "Mengakses enam menu utama",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 11,
+    "title": "Memeriksa informasi pemain pada Main Menu",
+    "kind": "game",
+    "scope": "UI dan data profil/XP, karakter via state.",
+    "partial": true
+  },
+  {
+    "id": 12,
+    "title": "Membuka peta Jelajah",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 13,
+    "title": "Memilih lokasi Jelajah",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 14,
+    "title": "Memulai permainan Jelajah",
+    "kind": "game",
+    "scope": "Jumlah dan tampilan awal; pengacakan belum diuji.",
+    "partial": true
+  },
+  {
+    "id": 15,
+    "title": "Menjawab soal Jelajah",
+    "kind": "game",
+    "scope": "Empat opsi dan penilaian terhadap kunci uji independen pada satu soal.",
+    "partial": true
+  },
+  {
+    "id": 16,
+    "title": "Menyelesaikan kuis Jelajah",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 17,
+    "title": "Memperoleh minimal 6 jawaban benar",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 18,
+    "title": "Memperoleh kurang dari 6 jawaban benar",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 19,
+    "title": "Mengulangi permainan Jelajah",
+    "kind": "game",
+    "scope": "Replay lokasi pertama tanpa reward tambahan; akun sudah lulus.",
+    "partial": true
+  },
+  {
+    "id": 20,
+    "title": "Membuka menu Trivia",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 21,
+    "title": "Memilih kategori Trivia",
+    "kind": "game",
+    "scope": "Jumlah dan tampilan awal kategori; pengacakan belum diuji.",
+    "partial": true
+  },
+  {
+    "id": 22,
+    "title": "Menjawab soal Trivia",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 23,
+    "title": "Menyelesaikan permainan Trivia",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 24,
+    "title": "Menyelesaikan Trivia berulang kali",
+    "kind": "game",
+    "scope": "XP dan bintang replay; best score belum dicek langsung.",
+    "partial": true
+  },
+  {
+    "id": 25,
+    "title": "Membuat room Battle",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 26,
+    "title": "Bergabung menggunakan kode room",
+    "kind": "game",
+    "scope": "API dua akun, bukan UI dua perangkat.",
+    "partial": true
+  },
+  {
+    "id": 27,
+    "title": "Menjalankan matchmaking",
+    "kind": "game",
+    "scope": "API matchmaking dua akun.",
+    "partial": true
+  },
+  {
+    "id": 28,
+    "title": "Memulai pertandingan Battle",
+    "kind": "game",
+    "scope": "API soal kedua akun.",
+    "partial": true
+  },
+  {
+    "id": 29,
+    "title": "Menjawab soal Battle",
+    "kind": "game",
+    "scope": "API penilaian jawaban uji.",
+    "partial": true
+  },
+  {
+    "id": 30,
+    "title": "Menjalankan pertandingan realtime",
+    "kind": "game",
+    "scope": "Kesamaan data skor HTTP, bukan realtime WebSocket dua HP.",
+    "partial": true
+  },
+  {
+    "id": 31,
+    "title": "Menyelesaikan pertandingan",
+    "kind": "game",
+    "scope": "API hasil 10-0.",
+    "partial": true
+  },
+  {
+    "id": 32,
+    "title": "Memutuskan koneksi salah satu pemain",
+    "kind": "game",
+    "scope": "API disconnect, bukan putus jaringan fisik.",
+    "partial": true
+  },
+  {
+    "id": 33,
+    "title": "Menjalankan Battle melawan Bot",
+    "kind": "game",
+    "scope": "API bot.",
+    "partial": true
+  },
+  {
+    "id": 34,
+    "title": "Mendapatkan XP dari permainan",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 35,
+    "title": "Mengumpulkan XP hingga 500",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 36,
+    "title": "Mencapai level tertentu",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 37,
+    "title": "Mencapai Level 5",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 38,
+    "title": "Membuka Profil pemain",
+    "kind": "game",
+    "scope": "Identitas, title, level, XP dan state karakter; bintang/progres UI belum diperiksa lengkap.",
+    "partial": true
+  },
+  {
+    "id": 39,
+    "title": "Menyelesaikan lokasi pertama kali",
+    "kind": "game",
+    "scope": "Kepemilikan kartu via API setelah APK lulus.",
+    "partial": true
+  },
+  {
+    "id": 40,
+    "title": "Memenuhi syarat Achievement",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 41,
+    "title": "Mengklaim Achievement",
+    "kind": "game",
+    "scope": "Klaim melalui API dua kali.",
+    "partial": true
+  },
+  {
+    "id": 42,
+    "title": "Membuka Leaderboard",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 43,
+    "title": "Membuka Weekly Challenge",
+    "kind": "game",
+    "scope": "Satu challenge aktif dan tombol (implementasi sumber tidak memiliki daftar).",
+    "partial": true
+  },
+  {
+    "id": 44,
+    "title": "Memulai Weekly Challenge",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 45,
+    "title": "Memainkan mode Matching",
+    "kind": "game",
+    "scope": "Tap sesuai konten uji, cek selesai dan reward; butuh fixture.",
+    "partial": true
+  },
+  {
+    "id": 46,
+    "title": "Memainkan mode Guess Image",
+    "kind": "game",
+    "scope": "Tap sesuai konten uji, cek selesai dan reward; butuh fixture.",
+    "partial": true
+  },
+  {
+    "id": 47,
+    "title": "Memainkan mode Word Arrange",
+    "kind": "game",
+    "scope": "Tap sesuai konten uji, cek selesai dan reward; butuh fixture.",
+    "partial": true
+  },
+  {
+    "id": 48,
+    "title": "Memainkan mode Memory Card",
+    "kind": "game",
+    "scope": "Tap sesuai konten uji, cek selesai dan reward; butuh fixture.",
+    "partial": true
+  },
+  {
+    "id": 49,
+    "title": "Memainkan mode Order",
+    "kind": "game",
+    "scope": "Tap sesuai konten uji, cek selesai dan reward; butuh fixture.",
+    "partial": true
+  },
+  {
+    "id": 50,
+    "title": "Memainkan mode Categorize",
+    "kind": "game",
+    "scope": "Tap sesuai konten uji, cek selesai dan reward; butuh fixture.",
+    "partial": true
+  },
+  {
+    "id": 51,
+    "title": "Menyelesaikan Weekly Challenge",
+    "kind": "game",
+    "scope": "Skor dan reward via API; belum tampilan hasil.",
+    "partial": true
+  },
+  {
+    "id": 52,
+    "title": "Melanjutkan sesi Weekly Challenge",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 53,
+    "title": "Login Admin",
+    "kind": "dashboard",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 54,
+    "title": "Membuka Dashboard",
+    "kind": "dashboard",
+    "scope": "Tiga ringkasan angka dashboard.",
+    "partial": true
+  },
+  {
+    "id": 55,
+    "title": "Mengelola data Locations",
+    "kind": "dashboard",
+    "scope": "UI baca dan CRUD API.",
+    "partial": true
+  },
+  {
+    "id": 56,
+    "title": "Mengelola Location Facts",
+    "kind": "dashboard",
+    "scope": "Tambah dan hapus fakta UI; edit fakta tidak ada di source.",
+    "partial": true
+  },
+  {
+    "id": 57,
+    "title": "Mengelola soal Jelajah",
+    "kind": "dashboard",
+    "scope": "UI baca dan CRUD API.",
+    "partial": true
+  },
+  {
+    "id": 58,
+    "title": "Mengelola kategori dan soal Trivia",
+    "kind": "dashboard",
+    "scope": "UI 5 kategori dan CRUD soal API.",
+    "partial": true
+  },
+  {
+    "id": 59,
+    "title": "Mengelola soal Battle",
+    "kind": "dashboard",
+    "scope": "UI baca dan CRUD API.",
+    "partial": true
+  },
+  {
+    "id": 60,
+    "title": "Mengelola Achievement",
+    "kind": "dashboard",
+    "scope": "UI baca dan CRUD API.",
+    "partial": true
+  },
+  {
+    "id": 61,
+    "title": "Mengelola Gallery",
+    "kind": "dashboard",
+    "scope": "Baca/ubah kartu via API, belum ada halaman Gallery.",
+    "partial": true
+  },
+  {
+    "id": 62,
+    "title": "Mengelola Weekly Challenge",
+    "kind": "dashboard",
+    "scope": "UI baca dan CRUD API.",
+    "partial": true
+  },
+  {
+    "id": 63,
+    "title": "Membuka data Players",
+    "kind": "dashboard",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 64,
+    "title": "Membuka Statistics",
+    "kind": "dashboard",
+    "scope": "Tampilan panel statistik, bukan semua metrik.",
+    "partial": true
+  },
+  {
+    "id": 65,
+    "title": "Membuka Game Settings",
+    "kind": "dashboard",
+    "scope": "UI read-only/edit serta simpan via API.",
+    "partial": true
+  },
+  {
+    "id": 66,
+    "title": "Mengelola Music",
+    "kind": "dashboard",
+    "scope": "UI daftar, upload dan hapus melalui API; pemutaran belum diuji.",
+    "partial": true
+  },
+  {
+    "id": 67,
+    "title": "Memperbarui konten melalui Admin",
+    "kind": "game",
+    "scope": "Ubah nama lokasi melalui API admin dan cek APK; bukan klik form dashboard.",
+    "partial": true
+  },
+  {
+    "id": 68,
+    "title": "Menutup dan membuka kembali aplikasi",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 69,
+    "title": "Mengalami gangguan koneksi internet",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 70,
+    "title": "Mengirim ulang penyelesaian permainan",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 71,
+    "title": "Mengakses aplikasi setelah sesi tidak valid",
+    "kind": "game",
+    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "partial": false
+  },
+  {
+    "id": 72,
+    "title": "Menjalankan aplikasi pada perangkat Android berbeda",
+    "kind": "game",
+    "scope": "Login dan Main Menu pada dua HP; bukan semua spesifikasi.",
+    "partial": true
+  },
+  {
+    "id": 73,
+    "title": "Menguji cache dan pengiriman ulang data saat offline",
+    "kind": "game",
+    "scope": "Antrean hasil Trivia dan sinkronisasi ulang; cache offline tidak dibuktikan.",
+    "partial": true
+  }
+]
