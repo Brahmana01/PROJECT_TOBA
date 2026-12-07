@@ -67,15 +67,28 @@ def menu(driver, label, screen):
     return wait(driver, screen)
 
 def location(driver):
+    rows = api('/locations')[1]
+    first = next((r for r in rows if r['level_order'] == 1), None)
+    assert first is not None, 'Lokasi budaya pertama tidak ditemukan.'
+
+    node = 'Node_' + str(rows.index(first) + 1)
+
     menu(driver, 'Jelajah Budaya', 'MapScreen')
-    wait(driver, 'Node_1').tap()
+    print(f'Memilih lokasi: {first["name"]} ({node})')
+    wait(driver, node).tap()
     wait(driver, 'LocationDetail')
 
 def quiz(driver, trivia=False):
     writable()
     if trivia:
         menu(driver, 'Trivia Budaya', 'TriviaMenu')
-        cat = api('/trivia/categories')[1][0]
+        categories = api('/trivia/categories')[1]
+        is_st35 = 'test_ST_35_' in os.environ.get('PYTEST_CURRENT_TEST', '')
+        cat = next(c for c in categories if c['id'] == 5) if is_st35 else categories[0]
+
+        if is_st35:
+            wait(driver, 'NextPageButton').tap()
+            time.sleep(1)
         wait(driver, 'CategoryCard_' + str(cat['id'])).tap()
         wait(driver, 'TriviaQuiz')
     else:
@@ -125,7 +138,9 @@ def play(driver, case, correct_count, trivia=False, leave_after=None, after_last
         assert displayed.count(answer) == 1
         desired = answer if index <= correct_count else next(x for x in displayed if x != answer)
         # Locate the visible option text itself; Unity routes the click to its button.
-        txt(driver, desired).tap()
+        selected = driver.find_objects(By.TEXT, desired)
+        assert len(selected) == 1, f'Opsi tidak tersedia: {desired}'
+        selected[0].tap()
         txt(driver, 'BENAR!' if index <= correct_count else 'SALAH!', timeout=12)
         if index == 1:
             capture(case+'-feedback')
@@ -158,8 +173,22 @@ def test_ST_08_two_device_sessions():
         api('/logout',x['token'],{})
     print('Kedua sesi dengan device_id berbeda tetap aktif (API; bukan dua HP fisik).')
 
-def test_ST_11_main_menu(signed_in):
+def test_ST_11_main_menu(app):
+    signed_in = app
+
+    for _ in range(60):
+        if app.find_objects(By.NAME, 'MainMenu'):
+            break
+        if app.find_objects(By.NAME, 'Welcome'):
+            login(app)
+            break
+        time.sleep(0.5)
+    else:
+        pytest.fail('Aplikasi tidak mencapai Main Menu atau Welcome.')
+
+    wait(signed_in, 'MainMenu')
     p=profile(signed_in)
+    assert p['username'] == credentials()[0], 'Sesi bukan milik akun uji.'
     txt(signed_in,p['name'].strip().upper())
     txt(signed_in,'Level '+str(p['level']))
     character_id = p.get('character_id')
@@ -190,16 +219,42 @@ def test_ST_11_main_menu(signed_in):
     capture('ST-11')
 
 def test_ST_13_location(signed_in):
-    first=sorted(api('/locations')[1],key=lambda a:a['level_order'])[0]
-    detail=api(f"/locations/{first['id']}/detail")[1]
+    first = next(r for r in api('/locations')[1]
+                 if r['level_order'] == 1)
+
+    detail = api(f"/locations/{first['id']}/detail")[1]
+
     location(signed_in)
-    txt(signed_in,detail['name'].upper())
-    wait(signed_in,'FactCard')
-    # Facts are selected randomly; verify one of the known seeded texts.
-    facts=fixture().get('location_facts',[])
-    if not facts: pytest.skip('Isi location_facts dengan fakta lokasi pertama dari database uji.')
-    wait_until(lambda: any(signed_in.find_objects(By.TEXT,f) for f in facts))
+
+    wait(signed_in, 'LocationDetail')
+    wait(signed_in, 'LocationBoardHeader')
+    txt(signed_in, detail['description'].strip())
+    wait(signed_in, 'FactCard')
+    txt(signed_in, 'FAKTA MENARIK')
+
+    matched_fact = None
+
+    for _ in range(25):
+        response = api(f"/locations/{first['id']}/fact")[1]
+        fact = response.get('fact') or {}
+        content = fact.get('fact', '').strip()
+
+        if content and signed_in.find_objects(By.TEXT, content):
+            matched_fact = content
+            break
+
+        time.sleep(0.5)
+
+    assert matched_fact, 'Fakta budaya tidak cocok dengan data backend.'
+
+    print(f'ST-13 | Lokasi: {detail["name"]}')
+    print('ST-13 | Halaman detail berhasil dibuka.')
+    print('ST-13 | Deskripsi sesuai data backend.')
+    print('ST-13 | Fakta budaya: ' + matched_fact)
+    print('ST-13 | Validasi informasi lokasi berhasil.')
+
     capture('ST-13')
+
 
 def test_ST_14_quiz_count(signed_in):
     quiz(signed_in)
@@ -208,14 +263,64 @@ def test_ST_14_quiz_count(signed_in):
     capture('ST-14')
 
 def test_ST_15_options(signed_in):
-    play(signed_in,'ST-15',1,leave_after=1)
+    bank = quiz_bank(False)
+    quiz(signed_in)
+
+    current = wait_until(lambda: next(
+        (i for i in range(1, 11)
+         if signed_in.find_objects(By.TEXT, f'SOAL {i} / 10')),
+        None
+    ))
+
+    print(f'ST-15 | Soal aktif: {current}/10')
+
+    for letter in 'ABCD':
+        wait(signed_in, 'Opt_' + letter)
+
+    assert not signed_in.find_objects(By.NAME, 'Opt_E')
+
+    displayed = [
+        o.get_text()
+        for o in signed_in.find_objects(By.NAME, 'OptionText')
+    ]
+
+    assert len(displayed) == 4
+    assert len(set(displayed)) == 4
+
+    matches = [
+        (q, a) for q, a in bank.items()
+        if signed_in.find_objects(By.TEXT, q)
+    ]
+
+    assert len(matches) == 1, 'Soal tidak ditemukan dalam bank referensi.'
+
+    question, answer = matches[0]
+    assert displayed.count(answer) == 1
+
+    print('ST-15 | Pertanyaan: ' + question)
+    print('ST-15 | Empat opsi jawaban tersedia.')
+    print('ST-15 | Jawaban yang dipilih: ' + answer)
+
+    txt(signed_in, answer).tap()
+    txt(signed_in, 'BENAR!', timeout=12)
+
+    print('ST-15 | Feedback BENAR! berhasil ditampilkan.')
+    capture('ST-15')
+
 
 def test_ST_16_quiz_result(signed_in):
     play(signed_in,'ST-16',6)
 
 def first_ids():
-    rows=sorted(api('/locations')[1],key=lambda a:a['level_order'])
-    return rows[0]['id'],rows[1]['id']
+    rows = api('/locations')[1]
+    first = next(r for r in rows if r['level_order'] == 1)
+    second = next(r for r in rows if r['level_order'] == 2)
+
+    print(f'Lokasi pertama: {first["name"]}, ID={first["id"]}')
+    print(f'Lokasi berikutnya: {second["name"]}, ID={second["id"]}')
+
+    return first['id'], second['id']
+
 
 def test_ST_17_pass(signed_in):
     one,two=first_ids()
@@ -236,15 +341,47 @@ def test_ST_18_fail(signed_in):
     assert not progress(signed_in).get(one,{}).get('is_completed',False)
     assert not progress(signed_in).get(two,{}).get('is_unlocked',False)
 
-def test_ST_19_replay(signed_in):
-    one,_=first_ids()
-    if not progress(signed_in).get(one,{}).get('is_completed'):
-        pytest.skip('Gunakan akun yang sudah lulus lokasi pertama.')
-    before=profile(signed_in)
-    play(signed_in,'ST-19',10)
-    time.sleep(3)
-    after=profile(signed_in)
-    assert after['xp']==before['xp'] and after['stars']==before['stars']
+def test_ST_19_replay():
+    with running_game() as driver:
+        reach_welcome(driver)
+        login(driver)
+
+        one, _ = first_ids()
+
+        if not progress(driver).get(one, {}).get('is_completed'):
+            print('ST-19 | Persiapan: menyelesaikan lokasi pertama.')
+            play(driver, 'ST-19-setup', 10)
+
+            wait_until(lambda:
+                progress(driver).get(one, {}).get('is_completed'))
+
+        before = profile(driver)
+
+        print('ST-19 | XP awal:', before['xp'])
+        print('ST-19 | Bintang awal:', before['stars'])
+
+    with running_game() as driver:
+        reach_welcome(driver)
+        login(driver)
+
+        assert progress(driver).get(one, {}).get('is_completed')
+
+        print('ST-19 | Memulai replay IT Del.')
+        play(driver, 'ST-19', 10)
+
+        time.sleep(3)
+        after = profile(driver)
+
+        print('ST-19 | XP setelah replay:', after['xp'])
+        print('ST-19 | Bintang setelah replay:', after['stars'])
+
+        assert after['xp'] == before['xp'], 'XP diberikan kembali.'
+        assert after['stars'] == before['stars'], 'Bintang diberikan kembali.'
+        assert progress(driver).get(one, {}).get('is_completed')
+
+        print('ST-19 | Replay berhasil tanpa reward tambahan.')
+        capture('ST-19')
+
 
 def test_ST_20_categories(signed_in):
     cats=api('/trivia/categories')[1]
@@ -268,7 +405,50 @@ def test_ST_21_trivia_count(signed_in):
     capture('ST-21')
 
 def test_ST_22_trivia_feedback(signed_in):
-    play(signed_in,'ST-22',1,True,1)
+    bank = quiz_bank(True)
+    quiz(signed_in, True)
+
+    current = wait_until(lambda: next(
+        (i for i in range(1, 11)
+         if signed_in.find_objects(By.TEXT, f'SOAL {i} / 10')),
+        None
+    ))
+
+    print(f'ST-22 | Soal aktif: {current}/10')
+
+    for letter in 'ABCD':
+        wait(signed_in, 'Option_' + letter)
+
+    assert not signed_in.find_objects(By.NAME, 'Option_E')
+
+    displayed = [
+        o.get_text()
+        for o in signed_in.find_objects(By.NAME, 'OptionText')
+    ]
+
+    assert len(displayed) == 4
+    assert len(set(displayed)) == 4
+
+    matches = [
+        (q, a) for q, a in bank.items()
+        if signed_in.find_objects(By.TEXT, q)
+    ]
+
+    assert len(matches) == 1, 'Soal tidak ditemukan dalam bank referensi.'
+
+    question, answer = matches[0]
+    assert displayed.count(answer) == 1
+
+    print('ST-22 | Pertanyaan: ' + question)
+    print('ST-22 | Empat opsi jawaban tersedia.')
+    print('ST-22 | Jawaban yang dipilih: ' + answer)
+
+    txt(signed_in, answer).tap()
+    txt(signed_in, 'BENAR!', timeout=12)
+
+    print('ST-22 | Feedback BENAR! berhasil ditampilkan.')
+    capture('ST-22')
+
 
 def test_ST_23_trivia_result(signed_in):
     play(signed_in,'ST-23',8,True)
@@ -304,21 +484,105 @@ def test_ST_34_reward(signed_in):
     assert after['xp']-before['xp']==100
 
 def test_ST_35_level(signed_in):
-    before=profile(signed_in)
-    if not 400<=before['xp_progress']<500: pytest.skip('Siapkan akun 400–499 XP menuju level berikutnya dan Trivia belum dimainkan.')
-    play(signed_in,'ST-35',10,True)
-    after=wait_until(lambda: (p if (p:=profile(signed_in))['level']>before['level'] else None))
-    assert after['xp']==before['xp']+100 and after['level']==after['xp']//500+1
+    before = profile(signed_in)
+
+    assert before['xp'] == 400
+    assert before['level'] == 1
+
+    print('ST-35 | XP awal: 400')
+    print('ST-35 | Level awal: 1')
+
+    play(signed_in, 'ST-35', 10, True)
+
+    after = wait_until(
+        lambda: (p if (p := profile(signed_in))['level'] > before['level'] else None)
+    )
+
+    assert after['xp'] == 500
+    assert after['level'] == 2
+    assert after['xp'] - before['xp'] == 100
+
+    print('ST-35 | XP akhir: 500')
+    print('ST-35 | Level akhir: 2')
+    print('ST-35 | Kenaikan level berhasil.')
+
 
 def test_ST_36_title(signed_in):
-    expected=fixture().get('titles',{})
-    before=profile(signed_in)
-    target=expected.get(str(before['level']+1))
-    if not target or target==before['title_name'] or not 400<=before['xp_progress']<500:
-        pytest.skip('Siapkan akun sebelum ambang title baru dan data titles.')
-    play(signed_in,'ST-36',10,True)
-    after=wait_until(lambda: (p if (p:=profile(signed_in))['title_name']==target else None))
-    assert after['level']==before['level']+1
+    writable()
+    pid, token = identity(signed_in)
+    bank = quiz_bank(False)
+
+    before = profile(signed_in)
+    assert before['level'] < 5
+    assert before['title_name'] == 'Wisatawan'
+
+    print('ST-36 | XP awal:', before['xp'])
+    print('ST-36 | Title awal:', before['title_name'])
+
+    locations = sorted(
+        [x for x in api('/locations')[1]
+         if 1 <= x['level_order'] <= 10 and x['is_active']],
+        key=lambda x: x['level_order']
+    )
+
+    for loc in locations:
+        current = profile(signed_in)
+        if current['level'] >= 5:
+            break
+
+        lid = loc['id']
+        if progress(signed_in).get(lid, {}).get('is_completed'):
+            continue
+
+        quiz_data = api(f'/locations/{lid}/quiz', token)[1]
+        session = quiz_data['session_id']
+
+        assert len(quiz_data['questions']) == 10
+
+        for q in quiz_data['questions']:
+            answer = bank[q['question']]
+            options = [
+                o for o in q['options']
+                if o['option_text'] == answer
+            ]
+            assert len(options) == 1
+
+            result = api('/locations/answer', token, {
+                'session_id': session,
+                'location_id': lid,
+                'question_id': q['id'],
+                'selected_option_id': options[0]['id']
+            })[1]
+
+            assert result['is_correct'] is True
+            time.sleep(2)
+
+        api('/locations/submit', token, {
+            'session_id': session,
+            'location_id': lid
+        })
+
+        current = profile(signed_in)
+        print('ST-36 | Lokasi:', loc['name'])
+        print('ST-36 | Total XP:', current['xp'])
+        print('ST-36 | Level:', current['level'])
+        print('ST-36 | Title:', current['title_name'])
+
+    after = profile(signed_in)
+
+    assert after['xp'] >= 2000
+    assert after['level'] == 5
+    assert after['title_name'] == 'Penjelajah Toba'
+
+    with running_game() as driver:
+        reach_welcome(driver)
+        login(driver)
+        menu(driver, 'Profil', 'ProfileScreen')
+        txt(driver, 'Penjelajah Toba')
+
+    print('ST-36 | Title baru tampil pada halaman Profil.')
+    print('ST-36 | Perubahan title berhasil divalidasi.')
+
 
 def test_ST_37_character_change(signed_in):
     writable()
@@ -330,27 +594,126 @@ def test_ST_37_character_change(signed_in):
     capture('ST-37')
 
 def test_ST_38_profile(signed_in):
-    p=profile(signed_in)
-    menu(signed_in,'Profil','ProfileScreen')
-    for s in [p['name'].upper(),'@'+p['username'], p['title_name'],'Level '+str(p['level']),f"{p['xp_progress']} / {p['xp_for_next']} XP"]:
-        txt(signed_in,s)
+    p = profile(signed_in)
+    menu(signed_in, 'Profil', 'ProfileScreen')
+
+    xp_progress = p.get('xp_progress', p['xp'] % 500)
+    xp_for_next = p.get('xp_for_next', 500)
+
+    txt(signed_in, p['name'].upper())
+    txt(signed_in, '@' + p['username'])
+    txt(signed_in, p['title_name'])
+    txt(signed_in, 'Level ' + str(p['level']))
+    txt(signed_in, f"{xp_progress} / {xp_for_next} XP")
+
+    print('ST-38 | Nama:', p['name'])
+    print('ST-38 | Username:', p['username'])
+    print('ST-38 | Title:', p['title_name'])
+    print('ST-38 | Level:', p['level'])
+    print('ST-38 | Total XP:', p['xp'])
+
     character_id = p.get('character_id')
     if character_id is None:
-        character = p.get('selected_character')
-        if isinstance(character, dict):
-            character_id = character.get('id')
+        character_id = p['selected_character']['id']
 
-    assert character_id in (1, 2), 'ID karakter tidak tersedia dalam respons profil'
-    assert int(signed_in.get_player_pref_key('SelectedCharacterID', PlayerPrefKeyType.Int)) == character_id
-    capture('ST-38')
+    actual_character = int(signed_in.get_player_pref_key(
+        'SelectedCharacterID', PlayerPrefKeyType.Int
+    ))
+
+    assert actual_character == character_id
+    print('ST-38 | Character ID:', actual_character)
+
+    star_text = '<color=#D6A84B><sprite name="star" tint=1></color> ' + str(p['stars'])
+    txt(signed_in, star_text)
+    print('ST-38 | Bintang:', p['stars'])
+
+    stats = {
+        'Lokasi': p.get('location_done', p.get('completed_locations')),
+        'Achievement': p['achievement_count'],
+        'Kartu': p['gallery_count']
+    }
+
+    for label, expected in stats.items():
+        objects = signed_in.find_objects(
+            By.PATH, '//StatsCard/Stat_' + label + '/Text_UI'
+        )
+
+        assert len(objects) == 2, f'Komponen statistik {label} tidak lengkap.'
+
+        values = [obj.get_text() for obj in objects]
+
+        assert label in values
+        assert str(expected) in values
+
+        print(f'ST-38 | {label}: {expected} - PASS')
+
+    fill = wait(signed_in, 'XPFill')
+    anchor = fill.get_component_property(
+        'UnityEngine.RectTransform', 'anchorMax', 'UnityEngine.CoreModule'
+    )
+
+    expected_ratio = xp_progress / xp_for_next
+
+    assert abs(float(anchor['x']) - expected_ratio) < 0.02
+
+    print('ST-38 | Progress bar XP sesuai data backend.')
+    print('ST-38 | Seluruh informasi profil sesuai data backend.')
+
 
 def test_ST_39_gallery(signed_in):
-    before=gallery(signed_in)
-    one,_=first_ids()
-    if progress(signed_in).get(one,{}).get('is_completed'): pytest.skip('Gunakan akun belum lulus lokasi pertama.')
-    play(signed_in,'ST-39',6)
-    after=wait_until(lambda: (g if owned(g:=gallery(signed_in))>=owned(before)+2 else None))
-    assert owned(after)==owned(before)+2
+    writable()
+    pid, token = identity(signed_in)
+    one, _ = first_ids()
+
+    before = gallery(signed_in)
+    assert not progress(signed_in).get(one, {}).get('is_completed')
+
+    print('ST-39 | Jumlah kartu awal:', owned(before))
+
+    bank = quiz_bank(False)
+    quiz_data = api(f'/locations/{one}/quiz', token)[1]
+    session = quiz_data['session_id']
+
+    assert len(quiz_data['questions']) == 10
+
+    for index, q in enumerate(quiz_data['questions'], 1):
+        answer = bank[q['question']]
+        options = [
+            o for o in q['options']
+            if o['option_text'] == answer
+        ]
+
+        assert len(options) == 1
+
+        result = api('/locations/answer', token, {
+            'session_id': session,
+            'location_id': one,
+            'question_id': q['id'],
+            'selected_option_id': options[0]['id']
+        })[1]
+
+        print(f'ST-39 | Soal {index}/10 diproses.')
+        time.sleep(1.5)
+
+    result = api('/locations/submit', token, {
+        'session_id': session,
+        'location_id': one
+    })[1]
+
+    print('ST-39 | Jawaban benar:', result['correct_count'])
+    assert result['correct_count'] >= 6
+
+    assert progress(signed_in).get(one, {}).get('is_completed')
+
+    after = wait_until(
+        lambda: (g if owned(g := gallery(signed_in)) >= owned(before) + 2 else None)
+    )
+
+    assert owned(after) == owned(before) + 2
+
+    print('ST-39 | Jumlah kartu akhir:', owned(after))
+    print('ST-39 | Dua kartu Gallery berhasil terbuka.')
+
 
 def test_ST_42_leaderboard(signed_in):
     rows=api('/leaderboard')[1]
@@ -384,11 +747,79 @@ def test_challenge_modes(signed_in,case,mode):
     if not data.get('challenge') or data['challenge']['game_type']!=mode or data['is_completed']:
         pytest.skip('Publikasikan challenge '+mode+' dan gunakan akun tanpa sesi lama.')
     actions=fixture().get('challenge_actions',{}).get(mode)
-    if not actions: pytest.skip('Isi urutan selector konten challenge uji di data_uji.json.')
+    if not actions and mode not in ('MEMORY_CARD', 'ORDER'): pytest.skip('Isi urutan selector konten challenge uji di data_uji.json.')
     before=profile(signed_in)
     wait(signed_in,'FloatingChallengeBtn').tap()
     wait(signed_in,CHALLENGE_SCREENS[mode])
-    for action in actions:
+    if mode == 'MEMORY_CARD':
+        remaining = list(range(4))
+        pairs = 0
+
+        while remaining:
+            first = remaining[0]
+            found = False
+
+            for second in remaining[1:]:
+                wait(signed_in, f'Card_{first}').tap()
+                wait(signed_in, f'Card_{second}').tap()
+                time.sleep(1.1)
+
+                if len(remaining) == 2:
+                    found = True
+                else:
+                    found = bool(signed_in.find_objects(
+                        By.PATH, f'Card_{first}/Front'
+                    )) and bool(signed_in.find_objects(
+                        By.PATH, f'Card_{second}/Front'
+                    ))
+
+                if found:
+                    remaining.remove(first)
+                    remaining.remove(second)
+                    pairs += 1
+                    print(f'ST-48 | Pasangan {pairs}/2 ditemukan.')
+                    break
+
+            assert found, 'Pasangan kartu tidak ditemukan.'
+
+        print('ST-48 | Seluruh pasangan berhasil diproses.')
+
+    if mode == 'ORDER':
+        expected = ['Sada', 'Dua', 'Tolu']
+
+        def read_order():
+            current = []
+            for j in range(len(expected)):
+                objects = signed_in.find_objects(
+                    By.PATH, f'Item_{j}/Text_UI'
+                )
+                values = [obj.get_text() for obj in objects]
+                labels = [v for v in values if v in expected]
+
+                assert len(labels) == 1, f'Item {j}: {values}'
+                current.append(labels[0])
+
+            return current
+
+        print(f'ST-49 | Urutan awal: {read_order()}')
+
+        for i, label in enumerate(expected):
+            current = read_order()
+            pos = current.index(label)
+
+            if pos != i:
+                wait(signed_in, f'Item_{pos}').tap()
+                wait(signed_in, f'Item_{i}').tap()
+                time.sleep(0.5)
+
+            print(f'ST-49 | Posisi {i+1}: {label}')
+
+        assert read_order() == expected
+        print('ST-49 | Urutan jawaban sudah benar.')
+
+        wait(signed_in, 'BtnCek').tap()
+
+    for action in ([] if mode in ('MEMORY_CARD', 'ORDER') else actions):
         (txt(signed_in,action['tap_text']) if 'tap_text' in action else wait(signed_in,action['tap'])).tap()
         time.sleep(float(action.get('wait',.4)))
     wait_until(lambda: get(signed_in,'/challenge/active').get('is_completed'))
@@ -485,22 +916,114 @@ def battle_answer(p,room,q,bank,correct):
                    selected_option_id=choices[0]['id'],answer_time_ms=1000)
 
 def test_ST_29_battle_validation(players):
-    bank=battle_bank()
-    room=room_pair(players)
-    q=status(players[0],room)['questions'][0]
-    r=battle_answer(players[0],room,q,bank,True)
-    assert r['is_correct'] is True and r['host_score']==1
-    post_as(players[1],'/battle/disconnect',room_id=room['room_id'])
+    bank = battle_bank()
+    room = room_pair(players)
+    a, b = players
+
+    try:
+        qa = status(a, room)['questions'][0]
+        qb = status(b, room)['questions'][0]
+
+        assert qa['id'] == qb['id']
+
+        r1 = battle_answer(a, room, qa, bank, True)
+        assert r1['is_correct'] is True
+        assert r1['host_score'] == 1
+        print('ST-29 | Validasi jawaban benar: PASS')
+
+        r2 = battle_answer(b, room, qb, bank, False)
+        assert r2['is_correct'] is False
+        assert r2['guest_score'] == 0
+        print('ST-29 | Validasi jawaban salah: PASS')
+
+        result = status(a, room)
+        assert result['host_score'] == 1
+        assert result['guest_score'] == 0
+
+        print('ST-29 | Validasi skor: PASS')
+        print('ST-29 | Penilaian jawaban backend berhasil.')
+
+    finally:
+        post_as(b, '/battle/disconnect', room_id=room['room_id'])
+
 
 def test_ST_30_battle_sync(players):
-    bank=battle_bank()
-    room=room_pair(players)
-    q=status(players[0],room)['questions'][0]
-    battle_answer(players[0],room,q,bank,True)
-    a,b=[status(p,room) for p in players]
-    assert a['host_score']==b['host_score']==1
-    assert a['guest_score']==b['guest_score']==0
-    post_as(players[1],'/battle/disconnect',room_id=room['room_id'])
+    from websocket import create_connection
+    from urllib.parse import urlsplit, urlunsplit
+    from contextlib import ExitStack
+
+    bank = battle_bank()
+    room = room_pair(players)
+    a, b = players
+
+    base = urlsplit(required('TOBA_API_URL'))
+    scheme = 'wss' if base.scheme == 'https' else 'ws'
+    url = urlunsplit((
+        scheme,
+        base.netloc,
+        '/ws/battle/' + room['room_code'],
+        '',
+        ''
+    ))
+
+    def receive(ws, expected):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            ws.settimeout(max(0.1, deadline - time.monotonic()))
+            msg = json.loads(ws.recv())
+            if msg.get('type') == 'ERROR':
+                pytest.fail(str(msg))
+            if msg.get('type') == expected:
+                return msg.get('payload', {})
+        pytest.fail('Event WebSocket tidak diterima: ' + expected)
+
+    with ExitStack() as stack:
+
+        try:
+            wa = create_connection(
+                url,
+                header=['Authorization: Bearer ' + a['token']],
+                timeout=10
+            )
+            stack.callback(wa.close)
+            print('ST-30 | WebSocket pemain pertama terhubung.')
+
+            wb = create_connection(
+                url,
+                header=['Authorization: Bearer ' + b['token']],
+                timeout=10
+            )
+            stack.callback(wb.close)
+            print('ST-30 | WebSocket pemain kedua terhubung.')
+
+            receive(wa, 'START')
+            receive(wb, 'START')
+            print('ST-30 | Kedua pemain menerima event START.')
+
+            q = status(a, room)['questions'][0]
+
+            started = time.monotonic()
+            r = battle_answer(a, room, q, bank, True)
+            assert r['is_correct'] is True
+
+            sa = receive(wa, 'SCORE_UPDATE')
+            sb = receive(wb, 'SCORE_UPDATE')
+
+            for score in (sa, sb):
+                assert score['host_score'] == 1
+                assert score['guest_score'] == 0
+                assert score['room_code'] == room['room_code']
+
+            elapsed = time.monotonic() - started
+            print('ST-30 | Pemain pertama menerima SCORE_UPDATE.')
+            print('ST-30 | Pemain kedua menerima SCORE_UPDATE.')
+            print('ST-30 | Skor kedua client sinkron: 1 - 0.')
+            print(f'ST-30 | Waktu penerimaan: {elapsed:.3f} detik.')
+            print('ST-30 | Sinkronisasi realtime berhasil.')
+
+        finally:
+            post_as(b, '/battle/disconnect', room_id=room['room_id'])
+
 
 def test_ST_31_battle_winner(players):
     bank=battle_bank()
@@ -514,53 +1037,260 @@ def test_ST_31_battle_winner(players):
     assert r['status']=='FINISHED' and r['winner_id']==players[0]['id']
 
 def test_ST_32_disconnect(players):
-    room=room_pair(players)
-    post_as(players[1],'/battle/disconnect',room_id=room['room_id'])
-    r=status(players[0],room)
-    assert r['status']=='FINISHED' and r['winner_id']==players[0]['id']
+    from websocket import create_connection
+    from urllib.parse import urlsplit, urlunsplit
+    from contextlib import ExitStack
+
+    a, b = players
+
+    room = room_pair(players)
+    post_as(b, '/battle/disconnect', room_id=room['room_id'])
+
+    r = status(a, room)
+    assert r['status'] == 'FINISHED'
+    assert r['winner_id'] == a['id']
+    print('ST-32 | Validasi disconnect melalui API: PASS')
+
+    room = room_pair(players)
+
+    base = urlsplit(required('TOBA_API_URL'))
+    url = urlunsplit((
+        'wss' if base.scheme == 'https' else 'ws',
+        base.netloc,
+        '/ws/battle/' + room['room_code'],
+        '',
+        ''
+    ))
+
+    def receive(ws, expected):
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            ws.settimeout(max(0.1, deadline - time.monotonic()))
+            msg = json.loads(ws.recv())
+
+            if msg.get('type') == 'ERROR':
+                pytest.fail(str(msg))
+
+            if msg.get('type') == expected:
+                return msg.get('payload', {})
+
+        pytest.fail('Event tidak diterima: ' + expected)
+
+    with ExitStack() as stack:
+        wa = create_connection(
+            url,
+            header=['Authorization: Bearer ' + a['token']],
+            timeout=10
+        )
+        stack.callback(wa.close)
+
+        wb = create_connection(
+            url,
+            header=['Authorization: Bearer ' + b['token']],
+            timeout=10
+        )
+        stack.callback(wb.close)
+
+        receive(wa, 'START')
+        receive(wb, 'START')
+        print('ST-32 | Kedua pemain terhubung melalui WebSocket.')
+
+        wb.shutdown()
+        print('ST-32 | Koneksi pemain kedua diputus.')
+
+        event = receive(wa, 'DISCONNECT')
+
+        assert event['player_id'] == b['id']
+        assert event['winner_id'] == a['id']
+
+        print('ST-32 | Pemain pertama menerima event DISCONNECT.')
+
+        r = status(a, room)
+        assert r['status'] == 'FINISHED'
+        assert r['winner_id'] == a['id']
+
+        print('ST-32 | Status pertandingan: FINISHED')
+        print('ST-32 | Pemain pertama ditetapkan sebagai pemenang.')
+        print('ST-32 | Seluruh validasi disconnect berhasil.')
+
 
 def test_ST_33_bot():
-    bank=battle_bank()
-    p=api_login(*credentials(),'system-test-bot')
-    post_as(p,'/battle/matchmake')
-    room=wait_until(lambda: (r if (r:=api('/battle/matchmake/check/'+str(p['id']),p['token'])[1])['status']=='MATCHED' else None),45)
-    assert room['is_bot'], 'Backend uji harus tanpa pemain matchmaking lain.'
-    questions=status(p,room)['questions']
-    assert len(questions)==10
-    for q in questions:
-        battle_answer(p,room,q,bank,True)
-    r=post_as(p,'/battle/finish',room_id=room['room_id'])
-    assert r['status'] in ('FINISHED','WAITING_OPPONENT')
-    if r['status']!='FINISHED':
-        r=wait_until(lambda: (a if (a:=post_as(p,'/battle/finish',room_id=room['room_id']))['status']=='FINISHED' else None),90)
-    assert r['host_score']==10 and 0<=r['guest_score']<=10
+    bank = battle_bank()
+    p = api_login(*credentials(), 'system-test-bot')
+
+    room = post_as(p, '/battle/matchmake')
+
+    if room['status'] == 'SEARCHING':
+        print('ST-33 | Menunggu matchmaking Bot selama 32 detik.')
+        time.sleep(32)
+        room = post_as(p, '/battle/matchmake')
+
+    assert room['status'] == 'MATCHED'
+    assert room['is_bot'] is True
+
+    print('ST-33 | Matchmaking Bot berhasil.')
+    print('ST-33 | Room ID:', room['room_id'])
+
+    questions = status(p, room)['questions']
+    assert len(questions) == 10
+
+    print('ST-33 | Sepuluh soal berhasil diterima.')
+
+    for index, q in enumerate(questions, 1):
+        result = battle_answer(p, room, q, bank, True)
+        assert result['is_correct'] is True
+        print(f'ST-33 | Soal {index}/10 berhasil dijawab.')
+        time.sleep(1)
+
+    deadline = time.monotonic() + 120
+
+    while True:
+        r = post_as(p, '/battle/finish', room_id=room['room_id'])
+
+        if r['status'] == 'FINISHED':
+            break
+
+        assert r['status'] == 'WAITING_OPPONENT'
+        assert time.monotonic() < deadline, 'Bot belum menyelesaikan pertandingan.'
+        time.sleep(5)
+
+    assert r['host_score'] == 10
+    assert 0 <= r['guest_score'] <= 10
+
+    if r['guest_score'] < r['host_score']:
+        assert r['winner_id'] == p['id']
+
+    print('ST-33 | Skor pemain:', r['host_score'])
+    print('ST-33 | Skor Bot:', r['guest_score'])
+    print('ST-33 | Status pertandingan: FINISHED')
+    print('ST-33 | Battle melawan Bot berhasil diselesaikan.')
+
 
 def test_ST_40_achievement(signed_in):
     writable()
-    achievement_id=fixture().get('achievement_id')
-    if not achievement_id: pytest.skip('Isi achievement_id untuk achievement yang terbuka setelah lulus lokasi pertama.')
-    before=get(signed_in,'/player/{pid}/achievements')['achievements']
-    if achievement_id in [a['achievement_id'] for a in before]: pytest.skip('Achievement sudah diperoleh; gunakan akun baru.')
-    play(signed_in,'ST-40',6)
-    wait_until(lambda: any(a['achievement_id']==achievement_id for a in get(signed_in,'/player/{pid}/achievements')['achievements']))
+    achievement_id = fixture()['achievement_id']
+    pid, token = identity(signed_in)
+    one, _ = first_ids()
+
+    before = get(signed_in, '/player/{pid}/achievements')['achievements']
+
+    assert achievement_id not in [
+        a['achievement_id'] for a in before
+    ], 'Achievement sudah diperoleh.'
+
+    print('ST-40 | Achievement awal: belum diperoleh.')
+
+    bank = quiz_bank(False)
+    quiz_data = api(f'/locations/{one}/quiz', token)[1]
+    session = quiz_data['session_id']
+
+    assert len(quiz_data['questions']) == 10
+
+    answered = {
+        a['question_id']: a
+        for a in (quiz_data.get('answered_questions') or [])
+    }
+
+    print('ST-40 | Soal yang sudah dijawab:', len(answered))
+
+    for index, q in enumerate(quiz_data['questions'], 1):
+        if q['id'] in answered:
+            print(f'ST-40 | Soal {index}/10 sudah tersimpan.')
+            continue
+
+        answer = bank[q['question']]
+        options = [
+            o for o in q['options']
+            if o['option_text'] == answer
+        ]
+        assert len(options) == 1
+
+        api('/locations/answer', token, {
+            'session_id': session,
+            'location_id': one,
+            'question_id': q['id'],
+            'selected_option_id': options[0]['id']
+        })
+
+        print(f'ST-40 | Soal {index}/10 diproses.')
+        time.sleep(0.2)
+
+    result = api('/locations/submit', token, {
+        'session_id': session,
+        'location_id': one
+    })[1]
+
+    assert result['correct_count'] >= 6
+    print('ST-40 | Jawaban benar:', result['correct_count'])
+
+    assert progress(signed_in).get(one, {}).get('is_completed')
+
+    after = get(signed_in, '/player/{pid}/achievements')['achievements']
+
+    unlocked = [
+        a for a in after
+        if a['achievement_id'] == achievement_id
+    ]
+
+    assert len(unlocked) == 1
+    assert not unlocked[0]['claimed']
+
+    print('ST-40 | Persyaratan Achievement terpenuhi.')
+    print('ST-40 | Achievement ID:', achievement_id)
+    print('ST-40 | Achievement berhasil terbuka.')
+    print('ST-40 | Reward belum diklaim.')
+
 
 def test_ST_41_claim(signed_in):
     writable()
-    rows=get(signed_in,'/player/{pid}/achievements')['achievements']
-    candidates=[r for r in rows if not r['claimed']]
-    if not candidates: pytest.skip('Gunakan akun dengan achievement belum diklaim.')
-    entry=candidates[0]
-    pid,token=identity(signed_in)
-    before=profile(signed_in)
-    data={'player_id':pid,'achievement_id':entry['achievement_id']}
-    result=api('/player/achievement/claim',token,data)[1]
-    after=profile(signed_in)
-    assert after['xp']-before['xp']==result['reward_xp']
-    assert after['stars']-before['stars']==result['reward_stars']
-    api('/player/achievement/claim',token,data)
-    repeat=profile(signed_in)
-    assert (repeat['xp'],repeat['stars'])==(after['xp'],after['stars'])
-    print('Reward klaim pertama diberikan, klaim kedua tidak menambah XP atau bintang.')
+
+    rows = get(signed_in, '/player/{pid}/achievements')['achievements']
+    candidates = [r for r in rows if not r['claimed']]
+
+    if not candidates:
+        pytest.skip('Tidak ada Achievement yang belum diklaim.')
+
+    entry = candidates[0]
+    pid, token = identity(signed_in)
+    aid = entry['achievement_id']
+
+    before = profile(signed_in)
+
+    print('ST-41 | Achievement ID:', aid)
+    print('ST-41 | XP awal:', before['xp'])
+    print('ST-41 | Bintang awal:', before['stars'])
+
+    data = {
+        'player_id': pid,
+        'achievement_id': aid
+    }
+
+    result = api('/player/achievement/claim', token, data)[1]
+    after = profile(signed_in)
+
+    assert after['xp'] - before['xp'] == result['reward_xp']
+    assert after['stars'] - before['stars'] == result['reward_stars']
+
+    rows = get(signed_in, '/player/{pid}/achievements')['achievements']
+    claimed = next(r for r in rows if r['achievement_id'] == aid)
+
+    assert claimed['claimed'] is True
+
+    print('ST-41 | Reward XP:', result['reward_xp'])
+    print('ST-41 | Reward bintang:', result['reward_stars'])
+    print('ST-41 | Status Achievement: CLAIMED')
+
+    api('/player/achievement/claim', token, data)
+
+    repeat = profile(signed_in)
+
+    assert repeat['xp'] == after['xp']
+    assert repeat['stars'] == after['stars']
+
+    print('ST-41 | Klaim pertama berhasil.')
+    print('ST-41 | Klaim kedua tidak memberikan reward tambahan.')
+    print('ST-41 | Pencegahan klaim ganda berhasil.')
+
 
 def test_ST_51_challenge_score(signed_in):
     writable()

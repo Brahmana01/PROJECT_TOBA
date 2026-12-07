@@ -199,36 +199,36 @@
     "id": 29,
     "title": "Menjawab soal Battle",
     "kind": "game",
-    "scope": "API penilaian jawaban uji.",
-    "partial": true
+    "scope": "Validasi penilaian jawaban benar, salah, dan skor melalui API backend.",
+    "partial": false
   },
   {
     "id": 30,
     "title": "Menjalankan pertandingan realtime",
     "kind": "game",
-    "scope": "Kesamaan data skor HTTP, bukan realtime WebSocket dua HP.",
-    "partial": true
+    "scope": "Validasi event START dan sinkronisasi skor realtime melalui dua client WebSocket, tanpa pengujian UI Android.",
+    "partial": false
   },
   {
     "id": 31,
     "title": "Menyelesaikan pertandingan",
     "kind": "game",
-    "scope": "API hasil 10-0.",
-    "partial": true
+    "scope": "Validasi penyelesaian pertandingan, skor akhir, status FINISHED, dan penentuan pemenang melalui API backend.",
+    "partial": false
   },
   {
     "id": 32,
     "title": "Memutuskan koneksi salah satu pemain",
     "kind": "game",
-    "scope": "API disconnect, bukan putus jaringan fisik.",
-    "partial": true
+    "scope": "Validasi disconnect melalui API dan pemutusan koneksi WebSocket, notifikasi lawan, serta penentuan pemenang.",
+    "partial": false
   },
   {
     "id": 33,
     "title": "Menjalankan Battle melawan Bot",
     "kind": "game",
-    "scope": "API bot.",
-    "partial": true
+    "scope": "Validasi matchmaking Bot, distribusi soal, penilaian jawaban, dan penyelesaian pertandingan melalui API backend.",
+    "partial": false
   },
   {
     "id": 34,
@@ -262,14 +262,14 @@
     "id": 38,
     "title": "Membuka Profil pemain",
     "kind": "game",
-    "scope": "Identitas, title, level, XP dan state karakter; bintang/progres UI belum diperiksa lengkap.",
-    "partial": true
+    "scope": "Validasi identitas, state karakter, title, level, XP, bintang, progress bar, jumlah lokasi, achievement, dan kartu pada Profil.",
+    "partial": false
   },
   {
     "id": 39,
     "title": "Menyelesaikan lokasi pertama kali",
     "kind": "game",
-    "scope": "Kepemilikan kartu via API setelah APK lulus.",
+    "scope": "Validasi penyelesaian pertama lokasi dan penambahan dua kartu Gallery melalui API.",
     "partial": true
   },
   {
@@ -283,8 +283,8 @@
     "id": 41,
     "title": "Mengklaim Achievement",
     "kind": "game",
-    "scope": "Klaim melalui API dua kali.",
-    "partial": true
+    "scope": "Validasi klaim Achievement, pemberian reward XP dan bintang, status claimed, serta pencegahan klaim ganda melalui API.",
+    "partial": false
   },
   {
     "id": 42,
@@ -297,8 +297,8 @@
     "id": 43,
     "title": "Membuka Weekly Challenge",
     "kind": "game",
-    "scope": "Satu challenge aktif dan tombol (implementasi sumber tidak memiliki daftar).",
-    "partial": true
+    "scope": "Validasi ketersediaan satu Weekly Challenge aktif dan tombol akses pada Main Menu.",
+    "partial": false
   },
   {
     "id": 44,
