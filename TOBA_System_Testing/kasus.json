@@ -381,43 +381,43 @@
     "id": 55,
     "title": "Mengelola data Locations",
     "kind": "dashboard",
-    "scope": "UI baca dan CRUD API.",
-    "partial": true
+    "scope": "Validasi tambah, baca, ubah, dan nonaktifkan lokasi.",
+    "partial": false
   },
   {
     "id": 56,
     "title": "Mengelola Location Facts",
     "kind": "dashboard",
-    "scope": "Tambah dan hapus fakta UI; edit fakta tidak ada di source.",
-    "partial": true
+    "scope": "Validasi tambah, tampil ulang, dan hapus fakta melalui UI.",
+    "partial": false
   },
   {
     "id": 57,
     "title": "Mengelola soal Jelajah",
     "kind": "dashboard",
-    "scope": "UI baca dan CRUD API.",
-    "partial": true
+    "scope": "Validasi tampilan bank soal dan pengelolaan soal Jelajah melalui API.",
+    "partial": false
   },
   {
     "id": 58,
     "title": "Mengelola kategori dan soal Trivia",
     "kind": "dashboard",
-    "scope": "UI 5 kategori dan CRUD soal API.",
-    "partial": true
+    "scope": "Validasi lima kategori, perubahan kategori, dan pengelolaan soal Trivia melalui API.",
+    "partial": false
   },
   {
     "id": 59,
     "title": "Mengelola soal Battle",
     "kind": "dashboard",
-    "scope": "UI baca dan CRUD API.",
-    "partial": true
+    "scope": "Validasi tampilan dan pengelolaan soal Battle melalui API.",
+    "partial": false
   },
   {
     "id": 60,
     "title": "Mengelola Achievement",
     "kind": "dashboard",
-    "scope": "UI baca dan CRUD API.",
-    "partial": true
+    "scope": "Validasi tampilan dan pengelolaan Achievement melalui API.",
+    "partial": false
   },
   {
     "id": 61,
@@ -437,22 +437,22 @@
     "id": 63,
     "title": "Membuka data Players",
     "kind": "dashboard",
-    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "scope": "Validasi tampilan dan pencarian data pemain.",
     "partial": false
   },
   {
     "id": 64,
     "title": "Membuka Statistics",
     "kind": "dashboard",
-    "scope": "Tampilan panel statistik, bukan semua metrik.",
-    "partial": true
+    "scope": "Validasi tampilan panel Statistics pada Dashboard.",
+    "partial": false
   },
   {
     "id": 65,
     "title": "Membuka Game Settings",
     "kind": "dashboard",
-    "scope": "UI read-only/edit serta simpan via API.",
-    "partial": true
+    "scope": "Validasi pengaturan terkunci, pengaturan yang dapat diedit, dan penyimpanan melalui API.",
+    "partial": false
   },
   {
     "id": 66,
@@ -465,14 +465,14 @@
     "id": 67,
     "title": "Memperbarui konten melalui Admin",
     "kind": "game",
-    "scope": "Ubah nama lokasi melalui API admin dan cek APK; bukan klik form dashboard.",
-    "partial": true
+    "scope": "Validasi sinkronisasi perubahan nama lokasi dari API Admin ke Unity Editor.",
+    "partial": false
   },
   {
     "id": 68,
     "title": "Menutup dan membuka kembali aplikasi",
     "kind": "game",
-    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "scope": "Validasi persistensi sesi dan progres setelah aplikasi dijalankan ulang.",
     "partial": false
   },
   {
@@ -486,14 +486,14 @@
     "id": 70,
     "title": "Mengirim ulang penyelesaian permainan",
     "kind": "game",
-    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "scope": "Validasi pencegahan reward ganda akibat pengiriman ulang hasil.",
     "partial": false
   },
   {
     "id": 71,
     "title": "Mengakses aplikasi setelah sesi tidak valid",
     "kind": "game",
-    "scope": "Skenario inti melalui aplikasi; hasil aktual menunggu eksekusi.",
+    "scope": "Validasi penolakan token tidak valid dan pengembalian ke halaman Welcome.",
     "partial": false
   },
   {

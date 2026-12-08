@@ -1,5 +1,11 @@
 """Runner ST-01 sampai ST-73; tidak menandai SKIP atau parsial sebagai lulus penuh."""
 import argparse
+import sys
+import tempfile
+
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8", errors="replace")
 from datetime import datetime
 import json
 import os
@@ -9,7 +15,27 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parent
-CASES={r['id']:r for r in json.loads((ROOT/'kasus.json').read_text(encoding='utf-8'))}
+CASES={r['id']:r for r in json.loads((ROOT/'kasus.json').read_text(encoding='utf-8-sig'))}
+
+# Override only the remaining scenarios; retain local kasus.json for ST-01–59.
+SCOPES={
+ 60: ("Tambah, ubah, nonaktifkan Achievement melalui UI dan verifikasi hasil.",False),
+ 61: ("Baca dan ubah Gallery melalui API; tidak ada halaman Gallery pada dashboard.",True),
+ 62: ("Daftar challenge pada UI, CRUD melalui API dan pemulihan challenge sebelumnya.",False),
+ 63: ("Validasi daftar pemain dan pencarian username pada UI.",False),
+ 64: ("Panel statistik serta perpindahan grafik Bar, Pie dan Line; bukan validasi sumber data grafik.",True),
+ 65: ("Validasi aturan terkunci, edit dan simpan pengaturan melalui UI, serta verifikasi backend.",False),
+ 66: ("Daftar audio UI, upload dan hapus melalui API; pemutaran belum diperiksa.",True),
+ 67: ("Perubahan konten melalui API admin dan tampilan lokasi pada Unity.",False),
+ 68: ("Sesi, XP, bintang, level, progres setelah aplikasi dibuka ulang.",False),
+ 69: ("Putus dan pulih koneksi Unity; validasi overlay aplikasi.",False),
+ 70: ("Submit ulang hasil permainan dan pencegahan reward ganda.",False),
+ 71: ("Token ditolak dan aplikasi kembali ke Welcome.",False),
+ 72: ("Login dan Main Menu pada dua perangkat Android.",True),
+ 73: ("Antrean hasil Trivia ketika offline dan sinkronisasi ulang; cache lain belum diuji.",True),
+}
+for number,(scope,partial) in SCOPES.items():
+    CASES[number].update(scope=scope,partial=partial)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -24,7 +50,7 @@ def main():
     if not raw.isdecimal() or int(raw) not in CASES: p.error('Gunakan ID ST-01 sampai ST-73.')
     n=int(raw); r=CASES[n]; id=f'ST-{n:02}'
     folder=ROOT/r['kind']
-    run=Path(os.environ['TEMP'])/'TOBA_System_Testing'/id/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    run=Path(tempfile.gettempdir())/'TOBA_System_Testing'/id/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     print(f"{id} | {r['title']}\nCakupan: {r['scope']}",flush=True)
     if r['kind']=='game':
         python=folder/'.venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')

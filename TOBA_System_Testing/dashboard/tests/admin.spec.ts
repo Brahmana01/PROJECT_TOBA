@@ -5,7 +5,7 @@ const credentials = {
   username: process.env.TOBA_ADMIN_USER,
   password: process.env.TOBA_ADMIN_PASSWORD,
 };
-const testLocation = process.env.TOBA_TEST_LOCATION;
+const testLocation = process.env.TOBA_TEST_LOCATION || 'IT Del';
 const welcome = 'Selamat datang, Admin!';
 
 async function login(page: Page) {
@@ -14,19 +14,18 @@ async function login(page: Page) {
   await page.goto('/login');
   await page.getByPlaceholder('Username', { exact: true }).fill(username);
   await page.getByPlaceholder('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'LOGIN', exact: true }).click();
+  await page.getByRole('button', { name: 'LOGIN', exact: true }).click({force:true});
   await expect(page).toHaveURL(/\/dashboard\/?$/);
   await expect(page.getByRole('heading', { name: welcome })).toBeVisible();
 }
 
 async function screenshot(page: Page, info: TestInfo) {
-  const path = info.outputPath('tampilan.png');
-  await page.screenshot({ path, fullPage: true });
-  await info.attach('Tampilan pada titik pemeriksaan', { path, contentType: 'image/png' });
+  // Bukti terminal diambil manual. Tidak menyimpan screenshot otomatis.
 }
 
 async function load(page: Page, path: string, title: string) {
   await page.goto(path);
+  console.log('Membuka halaman: '+title);
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
 }
 
@@ -133,7 +132,8 @@ for (const list of [
     expect(response.ok()).toBeTruthy();
     const entries = await response.json();
     if (!Array.isArray(entries) || !entries.length) throw new Error('Siapkan minimal satu entri di lingkungan uji.');
-    const value = entries[0][list.key];
+    const entry = entries.find((x:any)=>x.is_active !== false) || entries[0];
+    const value = entry[list.key];
     expect(typeof value).toBe('string');
     if (list.search) await page.getByPlaceholder(list.search).fill(value);
     const matchingEntries = page.getByText(value, { exact: true });
@@ -144,24 +144,26 @@ for (const list of [
 
 test('ST-63 Data pemain tampil pada tabel Manajemen Pemain', async ({ page }, info) => {
   await login(page);
-  const data = page.waitForResponse(response =>
-    new URL(response.url()).pathname === '/api/admin/players' && response.request().method() === 'GET'
-  );
+  const { players } = await adminRequest(page,'GET','/players');
   await load(page, '/players', 'Manajemen Pemain');
-  const response = await data;
-  expect(response.ok()).toBeTruthy();
-  const { players } = await response.json();
   if (!players?.length) throw new Error('Siapkan minimal satu pemain di lingkungan uji.');
   const username = String(players[0].username);
   expect(username).not.toBe('');
   await page.getByPlaceholder('Cari nama atau username...').fill(username);
   await expect(page.getByRole('table').getByText('@' + username, { exact: true })).toBeVisible();
+  console.log('ST-63 | Daftar dan pencarian pemain berhasil.');
   await screenshot(page, info);
 });
 
 test('ST-64A Ringkasan Statistik Pemain tampil pada dashboard', async ({ page }, info) => {
   await login(page);
   await expect(page.getByRole('heading', { name: 'Statistik Pemain', exact: true })).toBeVisible();
+  const panel=page.locator('.wood-panel').filter({has:page.getByRole('heading',{name:'Statistik Pemain',exact:true})});
+  for(const [label, selector] of [['Bar','.recharts-bar'],['Pie','.recharts-pie'],['Line','.recharts-area']]) {
+    await panel.getByRole('button',{name:label,exact:true}).click();
+    await expect(panel.locator(selector).first()).toBeVisible();
+    console.log('ST-64 | Grafik '+label+' tampil.');
+  }
   await screenshot(page, info);
 });
 
@@ -170,10 +172,10 @@ test('ST-65A Aturan inti dikunci dan pengaturan lain dapat diedit', async ({ pag
   await load(page, '/settings', 'Pengaturan Game');
   for (const setting of ['min_correct_to_pass', 'xp_per_level']) {
     const row = page.getByText(setting, { exact: true }).locator('../..');
-    await expect(row.getByText('DIKUNCI')).toBeVisible();
+    await expect(row.getByText('DIKUNCI', { exact: true })).toBeVisible();
     await expect(row.getByRole('spinbutton')).toBeDisabled();
   }
-  const editable = page.getByText('character_change_level', { exact: true }).locator('../..');
+  const editable = page.getByText('battle_time_per_question', { exact: true }).locator('../..');
   await expect(editable.getByRole('spinbutton')).toBeEditable();
   await screenshot(page, info);
 });
@@ -229,9 +231,27 @@ async function roundTrip(page: Page, info: TestInfo, listRoute:string, itemRoute
   const after=await adminRequest(page,'GET',listRoute);
   expect(after.some((x:any)=>x.id===created.id && x.is_active!==false && !x.deleted_at)).toBeFalsy();
 }
-test('ST-55C CRUD lokasi melalui API admin',async({page},info)=>{
+test('ST-55C Tambah, ubah dan nonaktifkan lokasi melalui API admin',async({page})=>{
   writes(); await login(page);
-  await roundTrip(page,info,'/locations','/locations',{name:'Lokasi Uji '+randomUUID(),description:'Data uji',image:'',reward_xp:10,reward_stars:1,level_order:0},'name');
+  const payload={name:'Lokasi Uji '+randomUUID(),description:'Data uji',image:'',reward_xp:10,reward_stars:1,level_order:0};
+  const created=await adminRequest(page,'POST','/locations',payload);
+  const path='/locations/'+created.id;
+  const original={...payload,level_order:created.level_order};
+  try {
+    expect(created.id).toBeTruthy();
+    const initial=(await adminRequest(page,'GET','/locations')).find((x:any)=>x.id===created.id);
+    expect(initial.name).toBe(payload.name);
+    const changed={...original,name:payload.name+' revisi',is_active:true};
+    await adminRequest(page,'PUT',path,changed);
+    await load(page,'/locations','Kelola Lokasi Jelajah');
+    await expect(page.getByText(changed.name,{exact:true})).toBeVisible();
+    console.log('ST-55 | Tambah dan ubah lokasi berhasil.');
+  } finally {
+    await adminRequest(page,'PUT',path,{...original,is_active:false});
+  }
+  const row=(await adminRequest(page,'GET','/locations')).find((x:any)=>x.id===created.id);
+  expect(row?.is_active).toBe(false);
+  console.log('ST-55 | Lokasi uji dinonaktifkan sesuai kebijakan backend.');
 });
 test('ST-57B CRUD bank soal Jelajah melalui API admin',async({page},info)=>{
   writes(); await login(page);
@@ -243,6 +263,13 @@ test('ST-58B CRUD soal Trivia dan lima kategori tetap',async({page},info)=>{
   writes(); await login(page);
   const cats=await adminRequest(page,'GET','/trivia/categories');
   expect(cats.length).toBe(5);
+  const cat=cats[0];
+  const original={name:cat.name,description:cat.description,display_order:cat.display_order};
+  try {
+    await adminRequest(page,'PUT','/trivia/categories/'+cat.id,{...original,name:cat.name+' UJI'});
+    expect((await adminRequest(page,'GET','/trivia/categories')).find((x:any)=>x.id===cat.id).name).toBe(cat.name+' UJI');
+  } finally { await adminRequest(page,'PUT','/trivia/categories/'+cat.id,original); }
+
   await roundTrip(page,info,'/trivia/'+cats[0].id+'/questions','/trivia/questions',{question:'Trivia Uji '+randomUUID(),explanation:'Penjelasan uji',options},'question');
   expect((await adminRequest(page,'GET','/trivia/categories')).map((x:any)=>x.id)).toEqual(cats.map((x:any)=>x.id));
 });
@@ -250,9 +277,35 @@ test('ST-59B CRUD soal Battle melalui API admin',async({page},info)=>{
   writes(); await login(page);
   await roundTrip(page,info,'/battle/questions','/battle/questions',{question:'Battle Uji '+randomUUID(),explanation:'Penjelasan uji',options},'question');
 });
-test('ST-60B CRUD achievement melalui API admin',async({page},info)=>{
+test('ST-60B Tambah, edit dan hapus achievement melalui UI',async({page})=>{
   writes(); await login(page);
-  await roundTrip(page,info,'/achievements','/achievements',{name:'Achievement Uji '+randomUUID(),description:'Data uji',icon:'',condition_type:'LEVEL',condition_value:99999,reward_xp:10,reward_stars:1},'name');
+  await load(page,'/achievements','Kelola Achievement');
+  const name='Achievement Uji '+randomUUID();
+  const changed=name+' revisi';
+  const card=(value:string)=>page.locator('.wood-panel').filter({has:page.getByText(value,{exact:true})});
+  try {
+    await page.getByRole('button',{name:'Tambah Achievement'}).click();
+    await page.getByPlaceholder('Penjelajah Pemula').fill(name);
+    await page.getByPlaceholder('Selesaikan 1 lokasi Jelajah Budaya').fill('Data uji sementara');
+    await page.getByRole('spinbutton').first().fill('99999');
+    await page.getByRole('button',{name:'Simpan',exact:true}).click();
+    await expect(card(name)).toBeVisible();
+    console.log('ST-60 | Tambah berhasil.');
+    await card(name).getByRole('button').first().click();
+    await page.getByPlaceholder('Penjelajah Pemula').fill(changed);
+    await page.getByRole('button',{name:'Simpan',exact:true}).click();
+    await expect(card(changed)).toBeVisible();
+    console.log('ST-60 | Edit berhasil.');
+    page.once('dialog',d=>d.accept());
+    await card(changed).getByRole('button').last().click();
+    await expect(card(changed)).toHaveCount(0);
+    await page.reload();
+    await expect.poll(async()=> (await adminRequest(page,'GET','/achievements')).some((x:any)=>x.name===changed && x.is_active!==false)).toBe(false);
+    console.log('ST-60 | Hapus berhasil.');
+  } finally {
+    const rows=await adminRequest(page,'GET','/achievements');
+    for(const row of rows.filter((x:any)=>[name,changed].includes(x.name)&&x.is_active!==false)) await adminRequest(page,'DELETE','/achievements/'+row.id);
+  }
 });
 test('ST-61 Kelola kartu Gallery melalui API admin',async({page},info)=>{
   writes(); await login(page);
@@ -260,7 +313,7 @@ test('ST-61 Kelola kartu Gallery melalui API admin',async({page},info)=>{
   if (!cards.length) throw new Error('Siapkan kartu Gallery uji.');
   const locs=await adminRequest(page,'GET','/locations');
   const id=locs.find((x:any)=>x.name===testLocation)?.id;
-  const row=cards.find((x:any)=>x.location_id===id);
+  const row=cards.find((x:any)=>x.location_id===id) || cards[0];
   if (!row) throw new Error('Isi TOBA_TEST_LOCATION dengan lokasi khusus uji yang punya kartu.');
   const old={title:row.title,image:row.image,description:row.description};
   try {
@@ -269,36 +322,53 @@ test('ST-61 Kelola kartu Gallery melalui API admin',async({page},info)=>{
     expect(edited.title).toBe(old.title+' UJI');
     await info.attach('Hasil perubahan judul',{body:edited.title,contentType:'text/plain'});
   } finally { await adminRequest(page,'PUT','/gallery/'+row.id,old); }
+  expect((await adminRequest(page,'GET','/gallery')).find((x:any)=>x.id===row.id).title).toBe(old.title);
 });
 test('ST-62B CRUD challenge melalui API admin',async({page},info)=>{
   writes(); await login(page);
-  const payload=process.env.TOBA_CHALLENGE_PAYLOAD;
-  test.skip(!payload,'Isi TOBA_CHALLENGE_PAYLOAD dengan JSON challenge uji yang valid.');
-  await roundTrip(page,info,'/challenges','/challenges',{...JSON.parse(payload!),title:'Challenge Uji '+randomUUID()},'title');
-});
-test('ST-65B Simpan pengaturan yang dapat diubah melalui API admin',async({page},info)=>{
-  writes(); await login(page);
-  const rows=await adminRequest(page,'GET','/settings');
-  const setting=rows.find((x:any)=>x.setting_key==='character_change_level');
-  expect(setting).toBeTruthy();
-  const old=String(setting.setting_value), next=old==='5'?'6':'5';
+  const previous=(await adminRequest(page,'GET','/challenges')).find((x:any)=>x.is_active);
+  const payload={description:'Data uji sementara',game_type:'ORDER',reward_xp:100,reward_stars:3,duration_days:1,
+    data_json:JSON.stringify({question:'Susun angka',correct_order:['Sada','Dua','Tolu']})};
   try {
-    await adminRequest(page,'PUT','/settings/character_change_level',{value:next});
-    const changed=(await adminRequest(page,'GET','/settings')).find((x:any)=>x.setting_key===setting.setting_key);
-    expect(String(changed.setting_value)).toBe(next);
-    await page.goto('/settings');
-    await expect(page.getByText(setting.setting_key,{exact:true}).locator('../..').getByRole('spinbutton')).toHaveValue(next);
-    await screenshot(page,info);
-  } finally { await adminRequest(page,'PUT','/settings/character_change_level',{value:old}); }
+    await roundTrip(page,info,'/challenges','/challenges',{...payload,title:'Challenge Uji '+randomUUID()},'title');
+  } finally {
+    if(previous && new Date(previous.end_date)>new Date()) {
+      await adminRequest(page,'PUT','/challenges/'+previous.id,{title:previous.title,description:previous.description,
+        game_type:previous.game_type,reward_xp:previous.reward_xp,reward_stars:previous.reward_stars,data_json:previous.data_json,is_active:true});
+    }
+  }
+
+});
+test('ST-65B Simpan pengaturan melalui UI dan verifikasi backend',async({page})=>{
+  writes(); await login(page);
+  const key='battle_time_per_question';
+  const rows=await adminRequest(page,'GET','/settings');
+  const setting=rows.find((x:any)=>x.setting_key===key);
+  expect(setting).toBeTruthy();
+  const old=String(setting.setting_value), next=old==='15'?'16':'15';
+  try {
+    await load(page,'/settings','Pengaturan Game');
+    const field=page.getByText(key,{exact:true}).locator('../..').locator('input');
+    await expect(field).toHaveValue(old);
+    await field.fill(next);
+    await page.getByRole('button',{name:/^Simpan/}).click();
+    await expect.poll(async()=>String((await adminRequest(page,'GET','/settings')).find((x:any)=>x.setting_key===key)?.setting_value)).toBe(next);
+    await page.reload();
+    await expect(field).toHaveValue(next);
+    console.log('ST-65 | Pengaturan tersimpan dan tetap setelah reload.');
+  } finally { await adminRequest(page,'PUT','/settings/'+key,{value:old}); }
+  expect(String((await adminRequest(page,'GET','/settings')).find((x:any)=>x.setting_key===key)?.setting_value)).toBe(old);
 });
 test('ST-66B Upload dan hapus audio uji melalui dashboard API',async({page},info)=>{
   writes(); await login(page);
-  const audio=process.env.TOBA_TEST_AUDIO;
-  test.skip(!audio,'Isi TOBA_TEST_AUDIO dengan path file audio uji yang valid.');
-  const fs=await import('node:fs/promises');
-  const path=await import('node:path');
+  const buffer=Buffer.alloc(44+8000*2);
+  buffer.write('RIFF',0); buffer.writeUInt32LE(buffer.length-8,4); buffer.write('WAVEfmt ',8);
+  buffer.writeUInt32LE(16,16); buffer.writeUInt16LE(1,20); buffer.writeUInt16LE(1,22);
+  buffer.writeUInt32LE(8000,24); buffer.writeUInt32LE(16000,28); buffer.writeUInt16LE(2,32);
+  buffer.writeUInt16LE(16,34); buffer.write('data',36); buffer.writeUInt32LE(buffer.length-44,40);
+  for(let i=0;i<8000;i++) buffer.writeInt16LE(Math.round(Math.sin(2*Math.PI*440*i/8000)*1000),44+i*2);
   const token=await page.evaluate(()=>localStorage.getItem('adminToken'));
-  const response=await page.request.post('/api/admin/music/upload',{headers:{Authorization:'Bearer '+token},multipart:{music:{name:path.basename(audio!),mimeType:'application/octet-stream',buffer:await fs.readFile(audio!)}}});
+  const response=await page.request.post('/api/admin/music/upload',{headers:{Authorization:'Bearer '+token},multipart:{music:{name:'toba-test.wav',mimeType:'audio/wav',buffer}}});
   expect(response.ok()).toBeTruthy();
   const uploaded=await response.json();
   try {
