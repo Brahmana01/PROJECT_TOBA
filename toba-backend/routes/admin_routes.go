@@ -55,6 +55,7 @@ func RegisterAdminRoutes(adminAuth fiber.Router) {
 	adminAuth.Put("/settings/:key", admin.AdminUpdateSetting)
 
 	adminAuth.Get("/music", admin.AdminGetMusicList)
+	adminAuth.Put("/music/active", admin.AdminSetActiveMusic)
 	adminAuth.Post("/music/upload", admin.AdminUploadMusic)
 	adminAuth.Delete("/music/:filename", admin.AdminDeleteMusic)
 

@@ -4,6 +4,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"toba-backend/handlers/auth"
+	"toba-backend/handlers/admin"
 	"toba-backend/handlers/location"
 	"toba-backend/handlers/player"
 	"toba-backend/handlers/trivia"
@@ -34,6 +35,7 @@ func RegisterPublicRoutes(
 		})
 	})
 
+	api.Get("/music/active", admin.GetActiveMusic)
 	api.Get("/locations", location.GetAllLocations)
 	api.Get("/locations/:id/detail", location.GetLocationDetail)
 	api.Get("/locations/:id/fact", location.GetLocationFact)

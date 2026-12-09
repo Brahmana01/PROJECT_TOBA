@@ -1,4 +1,7 @@
 using UnityEngine;
+using UnityEngine.Networking;
+using System.Collections;
+using System;
 using System.Collections.Generic;
 
 public class SoundManager : MonoBehaviour
@@ -52,21 +55,76 @@ public class SoundManager : MonoBehaviour
         if (sfxSource) sfxSource.volume = isMuted ? 0 : sfxVolume;
     }
 
-    // ── BGM ───────────────────────────────────────────────
-    public void PlayBGM(string name)
+    [Serializable]
+    private class ActiveMusic { public string filename; public string url; }
+    private AudioClip remoteMain;
+    private bool remoteLoading;
+    private string requestedBgm;
+    private bool bgmStopped;
+
+    private IEnumerator LoadRemoteMain()
     {
-        AudioClip clip = Resources.Load<AudioClip>(name)
-                      ?? GetOrGenerate(name, true);
+        remoteLoading = true;
+        string api = APIManager.Instance != null ? APIManager.Instance.GetBaseUrl() : "";
+        if (!Uri.TryCreate(api, UriKind.Absolute, out Uri apiUri)) { remoteLoading = false; yield break; }
+        string origin = apiUri.GetLeftPart(UriPartial.Authority);
+        ActiveMusic active = null;
+        using (var request = UnityWebRequest.Get(api.TrimEnd('/') + "/music/active"))
+        {
+            request.timeout = 10;
+            yield return request.SendWebRequest();
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try { active = JsonUtility.FromJson<ActiveMusic>(request.downloadHandler.text); }
+                catch (Exception ex) { Debug.LogWarning("[BGM] " + ex.Message); }
+            }
+        }
+        if (active == null || string.IsNullOrEmpty(active.filename) || active.url != "/uploads/music/" + active.filename || active.filename.Contains("/") || active.filename.Contains("\\")) { remoteLoading = false; yield break; }
+        AudioType type;
+        switch (System.IO.Path.GetExtension(active.filename).ToLowerInvariant())
+        {
+            case ".mp3": type = AudioType.MPEG; break;
+            case ".ogg": type = AudioType.OGGVORBIS; break;
+            case ".wav": type = AudioType.WAV; break;
+            default: remoteLoading = false; yield break;
+        }
+        using (var request = UnityWebRequestMultimedia.GetAudioClip(origin + "/uploads/music/" + Uri.EscapeDataString(active.filename), type))
+        {
+            request.timeout = 120;
+            yield return request.SendWebRequest();
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try { remoteMain = DownloadHandlerAudioClip.GetContent(request); }
+                catch (Exception ex) { Debug.LogWarning("[BGM] " + ex.Message); }
+            }
+            else Debug.LogWarning("[BGM] Audio server gagal: " + request.error);
+        }
+        remoteLoading = false;
+        if (remoteMain != null && requestedBgm == "bgm_main" && !bgmStopped) ApplyBGM(remoteMain);
+    }
+
+    private void ApplyBGM(AudioClip clip)
+    {
         if (bgmSource == null || clip == null) return;
         if (bgmSource.clip == clip && bgmSource.isPlaying) return;
-        bgmSource.clip   = clip;
+        bgmSource.clip = clip;
         bgmSource.volume = isMuted ? 0 : bgmVolume;
         bgmSource.Play();
     }
 
-    public void StopBGM()  => bgmSource?.Stop();
-    public void PauseBGM() => bgmSource?.Pause();
-    public void ResumeBGM()=> bgmSource?.UnPause();
+    // ── BGM ───────────────────────────────────────────────
+    public void PlayBGM(string name)
+    {
+        requestedBgm = name;
+        bgmStopped = false;
+        if (name == "bgm_main" && remoteMain != null) { ApplyBGM(remoteMain); return; }
+        ApplyBGM(Resources.Load<AudioClip>(name) ?? GetOrGenerate(name, true));
+        if (name == "bgm_main" && !remoteLoading) StartCoroutine(LoadRemoteMain());
+    }
+
+    public void StopBGM() { bgmStopped = true; bgmSource?.Stop(); }
+    public void PauseBGM() { bgmStopped = true; bgmSource?.Pause(); }
+    public void ResumeBGM() { bgmStopped = false; if (requestedBgm == "bgm_main" && remoteMain != null && bgmSource.clip != remoteMain) ApplyBGM(remoteMain); else bgmSource?.UnPause(); }
 
     // ── SFX ───────────────────────────────────────────────
     public void PlaySFX(string name)

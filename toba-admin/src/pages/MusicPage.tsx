@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Music, Upload, Trash2, RefreshCw, Play, Pause, Volume2 } from 'lucide-react';
-import { adminGetMusic, adminUploadMusic, adminDeleteMusic } from '../services/api';
+import { adminGetMusic, adminUploadMusic, adminDeleteMusic, getActiveMusic, setActiveMusic } from '../services/api';
 import type { MusicFile } from '../types';
 import { styles } from '../styles/shared';
 
@@ -10,12 +10,15 @@ const MusicPage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [playing, setPlaying]   = useState<string | null>(null);
   const [msg, setMsg]           = useState('');
+  const [active, setActive] = useState('');
+  const [selecting, setSelecting] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileRef  = useRef<HTMLInputElement>(null);
 
   const loadMusic = useCallback(() => {
-    return adminGetMusic()
-      .then(r => setFiles(r.data || []))
+    return Promise.all([adminGetMusic(), getActiveMusic()])
+      .then(([r, a]) => { setFiles(r.data || []); setActive(a.data.filename); })
+      .catch(() => setMsg("Gagal memuat daftar audio atau BGM aktif."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -37,6 +40,13 @@ const MusicPage: React.FC = () => {
       refreshMusic();
     } catch { setMsg('✗ Gagal upload. Pastikan format mp3/ogg/wav.'); }
     finally { setUploading(false); e.target.value = ''; }
+  };
+
+  const chooseBGM = async (filename: string) => {
+    setSelecting(true); setMsg('');
+    try { const r = await setActiveMusic(filename); setActive(r.data.filename); setMsg('✓ BGM aktif berhasil diubah. Buka ulang game untuk memuat musik terbaru.'); }
+    catch { setMsg('✗ Gagal memilih BGM aktif.'); }
+    finally { setSelecting(false); }
   };
 
   const handleDelete = async (filename: string) => {
@@ -120,11 +130,10 @@ const MusicPage: React.FC = () => {
       <div className="wood-panel" style={{ borderLeft: '4px solid #D4AF37' }}>
         <div style={{ fontSize: '0.82rem', lineHeight: 1.8, opacity: 0.8 }}>
           <strong style={{ color: '#D4AF37' }}>Panduan Penggunaan Audio di Unity:</strong><br/>
-          1. Upload file audio di sini (format mp3/ogg/wav)<br/>
-          2. Catat nama file yang muncul di daftar<br/>
-          3. Di Unity, buka <code style={{ background: 'rgba(0,0,0,0.3)', padding: '1px 6px', borderRadius: 3 }}>SoundManager.cs</code><br/>
-          4. Pada method <code style={{ background: 'rgba(0,0,0,0.3)', padding: '1px 6px', borderRadius: 3 }}>PlayBGM("bgm_main")</code>, sesuaikan nama dengan file yang diupload<br/>
-          5. File akan di-fetch dari server saat game berjalan
+          1. Upload file audio (MP3/OGG/WAV).<br/>
+          2. Preview untuk memeriksa audio.<br/>
+          3. Klik Jadikan BGM untuk memilih backsound utama.<br/>
+          4. Buka ulang game untuk memuat BGM terbaru.
         </div>
       </div>
 
@@ -169,7 +178,10 @@ const MusicPage: React.FC = () => {
                   >
                     {playing === file.filename ? <><Pause size={13}/> Stop</> : <><Play size={13}/> Preview</>}
                   </button>
-                  <button onClick={() => handleDelete(file.filename)} style={{ ...styles.btnIcon, color: '#F44336' }}>
+                  <button disabled={selecting || active === file.filename} onClick={() => void chooseBGM(file.filename)} style={styles.btnSecondary}>
+                    {active === file.filename ? 'BGM Aktif' : 'Jadikan BGM'}
+                  </button>
+                  <button disabled={active === file.filename || selecting} onClick={() => handleDelete(file.filename)} style={{ ...styles.btnIcon, color: '#F44336' }}>
                     <Trash2 size={15}/>
                   </button>
                 </div>

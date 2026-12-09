@@ -2,6 +2,8 @@ package admin
 
 import (
 	"fmt"
+	"toba-backend/config"
+	"toba-backend/models"
 	"os"
 	"path/filepath"
 	"strings"
@@ -105,6 +107,9 @@ func AdminDeleteMusic(c *fiber.Ctx) error {
 		})
 	}
 
+	var count int64
+	if err := config.DB.Model(&models.GameSetting{}).Where("setting_key = ? AND setting_value = ?", activeMusicKey, filename).Count(&count).Error; err != nil { return c.Status(500).JSON(fiber.Map{"message":"Gagal memeriksa BGM"}) }
+	if count > 0 { return c.Status(409).JSON(fiber.Map{"message":"Pilih BGM lain sebelum menghapus file aktif"}) }
 	path := filepath.Join("./uploads/music", filename)
 
 	if err := os.Remove(path); err != nil {

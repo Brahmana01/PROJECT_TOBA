@@ -69,7 +69,7 @@ func AdminUpdateSetting(c *fiber.Ctx) error {
 	if err := c.BodyParser(&input); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "Input tidak valid"})
 	}
-	if lockedGameSettingKeys[key] {
+	if key == activeMusicKey || lockedGameSettingKeys[key] {
 		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 			"message":     "Setting ini dikunci karena merupakan aturan inti gameplay TOBA",
 			"setting_key": key,

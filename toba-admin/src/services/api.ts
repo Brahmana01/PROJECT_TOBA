@@ -161,3 +161,7 @@ export const getLeaderboard = () =>
   api.get('/leaderboard');
 
 export default api;
+
+// BGM aktif
+export const getActiveMusic = () => api.get<{filename: string; url: string}>('/music/active');
+export const setActiveMusic = (filename: string) => api.put<{filename: string; url: string}>('/admin/music/active', { filename });
