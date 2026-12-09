@@ -1,3 +1,4 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useEffect, useState } from 'react';
 import { HelpCircle, Plus, Edit2, Trash2, RefreshCw, X, Check } from 'lucide-react';
 import {
@@ -13,17 +14,7 @@ import { styles } from '../styles/shared';
 
 const SESSION_QUESTION_COUNT = 10;
 
-type ApiError = {
-  response?: {
-    data?: {
-      message?: string;
-    };
-  };
-};
-
-function getApiError(error: unknown, fallback: string): string {
-  return (error as ApiError)?.response?.data?.message || fallback;
-}
+const getApiError = adminError;
 
 const createEmptyOptions = (): QuestionOption[] => [
   { option_text: '', is_correct: true },
@@ -309,6 +300,9 @@ const TriviaPage: React.FC = () => {
   const [categories, setCategories] = useState<TriviaCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [showInactiveQuestions, setShowInactiveQuestions] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [selected, setSelected] = useState<TriviaCategory | null>(null);
   const [questions, setQuestions] = useState<TriviaQuestion[]>([]);
   const [questionLoading, setQuestionLoading] = useState(false);
@@ -346,15 +340,18 @@ const TriviaPage: React.FC = () => {
   };
 
   const handleDeactivateQuestion = async (questionID: number) => {
-    if (!window.confirm('Nonaktifkan soal ini? Soal tetap tersimpan di bank, tetapi tidak dipilih untuk sesi baru.')) {
+    if (archiving || !window.confirm('Arsipkan soal ini? Soal tidak akan dipilih untuk sesi baru. Riwayat tetap aman.')) {
       return;
     }
+    setArchiving(true); setPageError(''); setNotice('');
     try {
       await adminDeleteTriviaQuestion(questionID);
+      setQuestions(current => current.map(q => q.id === questionID ? { ...q, is_active: false } : q));
+      setNotice('Soal berhasil diarsipkan. Centang Tampilkan nonaktif untuk melihatnya.');
       if (selected) await loadQuestions(selected);
     } catch (error) {
       setPageError(getApiError(error, 'Gagal menonaktifkan soal Trivia.'));
-    }
+    } finally { setArchiving(false); }
   };
 
   const handleCategorySaved = async () => {
@@ -388,6 +385,7 @@ const TriviaPage: React.FC = () => {
     };
   }, []);
 
+  const visibleQuestions = questions.filter(q => showInactiveQuestions || q.is_active);
   const activeQuestionCount = questions.filter((question) => question.is_active).length;
 
   return (
@@ -409,6 +407,7 @@ const TriviaPage: React.FC = () => {
         </div>
       </div>
 
+      {notice && <div role="status" className="wood-panel" style={{ color: "#a5e8b0", marginBottom: 12 }}>{notice}</div>}
       {pageError && <div className="wood-panel" style={{ color: '#ff9b9b', marginBottom: 12 }}>{pageError}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 20, alignItems: 'start' }}>
@@ -425,7 +424,7 @@ const TriviaPage: React.FC = () => {
           ) : categories.map((category) => (
             <div key={category.id} style={{ marginBottom: 6 }}>
               <div
-                onClick={() => void loadQuestions(category)}
+                onClick={() => { if (!questionLoading && !archiving) void loadQuestions(category); }}
                 style={{
                   padding: '10px 12px',
                   borderRadius: 8,
@@ -473,6 +472,7 @@ const TriviaPage: React.FC = () => {
                   <h3 style={{ marginBottom: 3 }}>{selected.name}</h3>
                   <div style={{ fontSize: '0.72rem', opacity: 0.7 }}>
                     {activeQuestionCount} soal aktif / {questions.length} total bank • {SESSION_QUESTION_COUNT} soal dipilih per sesi
+                    {activeQuestionCount < SESSION_QUESTION_COUNT && <span style={{ color: "#ff9b9b" }}> — Bank belum cukup untuk sesi baru.</span>}
                   </div>
                 </div>
                 <button
@@ -486,13 +486,14 @@ const TriviaPage: React.FC = () => {
                 </button>
               </div>
 
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}><input type="checkbox" checked={showInactiveQuestions} onChange={e => setShowInactiveQuestions(e.target.checked)} /> Tampilkan nonaktif</label>
               {questionLoading ? (
                 <p style={{ opacity: 0.5, textAlign: 'center', padding: 20 }}>Memuat bank soal...</p>
-              ) : questions.length === 0 ? (
+              ) : visibleQuestions.length === 0 ? (
                 <p style={{ opacity: 0.4, textAlign: 'center', padding: 20 }}>
                   Belum ada soal. Tambahkan soal pertama untuk kategori ini.
                 </p>
-              ) : questions.map((question, index) => (
+              ) : visibleQuestions.map((question, index) => (
                 <div key={question.id} style={{
                   marginBottom: 10,
                   background: 'rgba(0,0,0,0.2)',
@@ -521,9 +522,9 @@ const TriviaPage: React.FC = () => {
                       </button>
                       {question.is_active && (
                         <button
-                          onClick={() => void handleDeactivateQuestion(question.id)}
+                          disabled={archiving} onClick={() => void handleDeactivateQuestion(question.id)}
                           style={{ background: 'none', border: 'none', color: '#F44336', cursor: 'pointer' }}
-                          title="Nonaktifkan soal"
+                          title="Arsipkan soal" aria-label="Arsipkan soal"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -589,6 +590,7 @@ const TriviaPage: React.FC = () => {
           onSave={async () => {
             setShowQuestionModal(false);
             setEditQuestion(null);
+            setNotice('Soal Trivia berhasil disimpan.');
             await loadQuestions(selected);
           }}
         />
@@ -598,3 +600,4 @@ const TriviaPage: React.FC = () => {
 };
 
 export default TriviaPage;
+

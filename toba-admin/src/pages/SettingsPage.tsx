@@ -1,3 +1,4 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Settings, Save, RefreshCw } from 'lucide-react';
 import { adminGetSettings, adminUpdateSetting } from '../services/api';
@@ -17,6 +18,7 @@ const SettingsPage: React.FC = () => {
         setSettings(r.data || []);
         setChanged({});
       })
+      .catch(error => alert(adminError(error, 'Gagal mengambil pengaturan.')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -54,7 +56,7 @@ const SettingsPage: React.FC = () => {
       setChanged({});
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch { alert('Gagal menyimpan beberapa setting.'); }
+    } catch (error) { alert(adminError(error, 'Gagal menyimpan beberapa setting. Muat ulang untuk memeriksa nilai tersimpan.')); }
     finally { setSaving(false); }
   };
 

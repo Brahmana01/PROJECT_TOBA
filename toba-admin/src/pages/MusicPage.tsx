@@ -1,3 +1,4 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Music, Upload, Trash2, RefreshCw, Play, Pause, Volume2 } from 'lucide-react';
 import { adminGetMusic, adminUploadMusic, adminDeleteMusic, getActiveMusic, setActiveMusic } from '../services/api';
@@ -18,7 +19,7 @@ const MusicPage: React.FC = () => {
   const loadMusic = useCallback(() => {
     return Promise.all([adminGetMusic(), getActiveMusic()])
       .then(([r, a]) => { setFiles(r.data || []); setActive(a.data.filename); })
-      .catch(() => setMsg("Gagal memuat daftar audio atau BGM aktif."))
+      .catch(error => setMsg(adminError(error, "Gagal memuat daftar audio atau BGM aktif.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -38,14 +39,14 @@ const MusicPage: React.FC = () => {
       await adminUploadMusic(file);
       setMsg('✓ File berhasil diupload!');
       refreshMusic();
-    } catch { setMsg('✗ Gagal upload. Pastikan format mp3/ogg/wav.'); }
+    } catch (error) { setMsg(adminError(error, 'Gagal upload audio.')); }
     finally { setUploading(false); e.target.value = ''; }
   };
 
   const chooseBGM = async (filename: string) => {
     setSelecting(true); setMsg('');
     try { const r = await setActiveMusic(filename); setActive(r.data.filename); setMsg('✓ BGM aktif berhasil diubah. Buka ulang game untuk memuat musik terbaru.'); }
-    catch { setMsg('✗ Gagal memilih BGM aktif.'); }
+    catch (error) { setMsg(adminError(error, 'Gagal memilih BGM aktif.')); }
     finally { setSelecting(false); }
   };
 
@@ -54,8 +55,10 @@ const MusicPage: React.FC = () => {
     try {
       await adminDeleteMusic(filename);
       if (playing === filename) stopAudio();
+      setFiles(current => current.filter(file => file.filename !== filename));
+      setMsg('✓ File berhasil dihapus.');
       refreshMusic();
-    } catch { setMsg('Gagal menghapus file.'); }
+    } catch (error) { setMsg(adminError(error, 'Gagal menghapus file.')); }
   };
 
   const playAudio = (file: MusicFile) => {
@@ -181,7 +184,7 @@ const MusicPage: React.FC = () => {
                   <button disabled={selecting || active === file.filename} onClick={() => void chooseBGM(file.filename)} style={styles.btnSecondary}>
                     {active === file.filename ? 'BGM Aktif' : 'Jadikan BGM'}
                   </button>
-                  <button disabled={active === file.filename || selecting} onClick={() => handleDelete(file.filename)} style={{ ...styles.btnIcon, color: '#F44336' }}>
+                  <button title={active === file.filename ? 'Pilih BGM lain sebelum menghapus file aktif' : 'Hapus file'} disabled={active === file.filename || selecting} onClick={() => handleDelete(file.filename)} style={{ ...styles.btnIcon, color: '#F44336' }}>
                     <Trash2 size={15}/>
                   </button>
                 </div>

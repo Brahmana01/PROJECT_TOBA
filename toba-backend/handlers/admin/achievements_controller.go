@@ -21,7 +21,7 @@ var supportedAchievementConditions = map[string]bool{
 
 func AdminGetAchievements(c *fiber.Ctx) error {
 	var achievements []models.Achievement
-	if err := config.DB.Where("is_active = ?", true).Order("id ASC").Find(&achievements).Error; err != nil {
+	if err := config.DB.Order("id ASC").Find(&achievements).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal mengambil achievement"})
 	}
 	return c.JSON(achievements)
@@ -66,7 +66,7 @@ func AdminCreateAchievement(c *fiber.Ctx) error {
 		RewardStars: input.RewardStars, IsActive: true,
 	}
 	if err := config.DB.Create(&achievement).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal membuat achievement"})
+		return adminDBError(c, "Gagal membuat achievement", err)
 	}
 	return c.Status(fiber.StatusCreated).JSON(achievement)
 }
@@ -108,7 +108,7 @@ func AdminUpdateAchievement(c *fiber.Ctx) error {
 	achievement.IsActive = input.IsActive
 	achievement.UpdatedBy = auditAdminID(c)
 	if err := config.DB.Save(&achievement).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal memperbarui achievement"})
+		return adminDBError(c, "Gagal memperbarui achievement", err)
 	}
 	return c.JSON(achievement)
 }
@@ -116,10 +116,11 @@ func AdminUpdateAchievement(c *fiber.Ctx) error {
 func AdminDeleteAchievement(c *fiber.Ctx) error {
 	result := config.DB.Model(&models.Achievement{}).Where("id = ?", c.Params("id")).Updates(map[string]interface{}{"is_active": false, "updated_by": auditAdminID(c)})
 	if result.Error != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal menonaktifkan achievement"})
+		return adminDBError(c, "Gagal menonaktifkan achievement", result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Achievement tidak ditemukan"})
 	}
 	return c.JSON(fiber.Map{"message": "Achievement berhasil dinonaktifkan"})
 }
+

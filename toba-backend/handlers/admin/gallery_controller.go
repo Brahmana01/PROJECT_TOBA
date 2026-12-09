@@ -91,9 +91,7 @@ func AdminCreateGalleryCard(c *fiber.Ctx) error {
 				"message": "Setiap lokasi hanya boleh memiliki tepat 2 kartu Gallery",
 			})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal membuat kartu Gallery",
-		})
+		return adminDBError(c, "Gagal membuat kartu Gallery", err)
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(card)
@@ -144,9 +142,7 @@ func AdminUpdateGalleryCard(c *fiber.Ctx) error {
 	card.Description = input.Description
 	card.UpdatedBy = auditAdminID(c)
 	if err := config.DB.Save(&card).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal memperbarui kartu Gallery",
-		})
+		return adminDBError(c, "Gagal memperbarui kartu Gallery", err)
 	}
 	return c.JSON(card)
 }
@@ -212,12 +208,11 @@ func AdminDeleteGalleryCard(c *fiber.Ctx) error {
 				"message": "Kartu sudah dimiliki pemain dan tidak dapat dihapus",
 			})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal menghapus kartu Gallery",
-		})
+		return adminDBError(c, "Gagal menghapus kartu Gallery", err)
 	}
 
 	return c.JSON(fiber.Map{
 		"message": "Kartu Gallery berhasil dihapus",
 	})
 }
+

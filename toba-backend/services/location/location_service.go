@@ -14,7 +14,7 @@ func GetAllLocations() ([]models.Location, error) {
 	var locations []models.Location
 
 	if err := config.DB.
-		Where("is_active = ?", true).
+		Where("is_active = ? AND deleted_at IS NULL", true).
 		Order("level_order ASC").
 		Find(&locations).Error; err != nil {
 		return nil, err
@@ -37,7 +37,7 @@ func GetLocationDetail(locationID string) (*models.Location, error) {
 	var location models.Location
 
 	if err := config.DB.
-		Where("id = ? AND is_active = ?", uint(id), true).
+		Where("id = ? AND is_active = ? AND deleted_at IS NULL", uint(id), true).
 		First(&location).Error; err != nil {
 		return nil, err
 	}
@@ -79,3 +79,4 @@ func GetLocationID(locationID string) (uint, error) {
 
 	return uint(id), nil
 }
+

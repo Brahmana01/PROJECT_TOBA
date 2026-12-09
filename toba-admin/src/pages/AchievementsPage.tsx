@@ -1,3 +1,4 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Trophy, Plus, Edit2, Trash2, RefreshCw, X, Check } from 'lucide-react';
 import { adminGetAchievements, adminCreateAchievement, adminUpdateAchievement, adminDeleteAchievement } from '../services/api';
@@ -35,7 +36,7 @@ const AchievementModal = ({ ach, onClose, onSave }: {
       if (isEdit) await adminUpdateAchievement(ach!.id, form);
       else await adminCreateAchievement(form);
       onSave();
-    } catch { setMsg('Gagal menyimpan.'); }
+    } catch (error) { setMsg(adminError(error, 'Gagal menyimpan.')); }
     finally { setSaving(false); }
   };
 
@@ -102,13 +103,18 @@ const AchievementModal = ({ ach, onClose, onSave }: {
 
 const AchievementsPage: React.FC = () => {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [showInactive, setShowInactive] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [archiving, setArchiving] = useState(false);
   const [loading, setLoading]   = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editAch, setEditAch]   = useState<Achievement | null>(null);
 
   const loadAchievements = useCallback(() => {
     return adminGetAchievements()
-      .then(r => setAchievements(r.data || []))
+      .then(r => { setAchievements(r.data || []); setPageError(''); })
+      .catch(error => setPageError(adminError(error, 'Gagal memuat daftar.')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -122,10 +128,18 @@ const AchievementsPage: React.FC = () => {
   }, [loadAchievements]);
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Nonaktifkan achievement ini?')) return;
-    await adminDeleteAchievement(id);
-    refreshAchievements();
+    if (archiving || !confirm('Arsipkan Achievement ini? Riwayat pemain tetap disimpan.')) return;
+    setArchiving(true); setNotice(''); setPageError('');
+    try {
+      await adminDeleteAchievement(id);
+      setAchievements(current => current.map(item => item.id === id ? { ...item, is_active: false } : item));
+      setNotice('Achievement berhasil diarsipkan.');
+      refreshAchievements();
+    } catch (error) { setPageError(adminError(error, 'Gagal mengarsipkan Achievement.')); }
+    finally { setArchiving(false); }
   };
+
+  const visible = achievements.filter(item => showInactive || item.is_active);
 
   return (
     <div className="dashboard-container">
@@ -145,10 +159,13 @@ const AchievementsPage: React.FC = () => {
         </div>
       </div>
 
+      {notice && <div role="status" className="wood-panel" style={{ color: "#a5e8b0", marginBottom: 12 }}>{notice}</div>}
+      {pageError && <div role="alert" style={styles.msgBox}>{pageError}</div>}
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}><input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} /> Tampilkan nonaktif</label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
         {loading ? (
           <div className="wood-panel" style={{ gridColumn: '1/-1', textAlign: 'center', padding: 40, opacity: 0.5 }}>Memuat...</div>
-        ) : achievements.map(ach => (
+        ) : visible.map(ach => (
           <div key={ach.id} className="wood-panel" style={{ position: 'relative' }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <div style={{ fontSize: 40, lineHeight: 1 }}>{ach.icon || '🏆'}</div>
@@ -158,7 +175,7 @@ const AchievementsPage: React.FC = () => {
               </div>
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                 <button onClick={() => { setEditAch(ach); setShowModal(true); }} style={{ background: 'none', border: 'none', color: '#D4AF37', cursor: 'pointer' }}><Edit2 size={14}/></button>
-                <button onClick={() => handleDelete(ach.id)} style={{ background: 'none', border: 'none', color: '#F44336', cursor: 'pointer' }}><Trash2 size={14}/></button>
+                <button disabled={archiving || !ach.is_active} title="Arsipkan Achievement" onClick={() => handleDelete(ach.id)} style={{ background: 'none', border: 'none', color: '#F44336', cursor: 'pointer' }}><Trash2 size={14}/></button>
               </div>
             </div>
 
@@ -179,7 +196,7 @@ const AchievementsPage: React.FC = () => {
       </div>
 
       {showModal && (
-        <AchievementModal ach={editAch} onClose={() => setShowModal(false)} onSave={() => { setShowModal(false); refreshAchievements(); }}/>
+        <AchievementModal ach={editAch} onClose={() => setShowModal(false)} onSave={() => { setShowModal(false); setNotice('Achievement berhasil disimpan.'); refreshAchievements(); }}/>
       )}
     </div>
   );

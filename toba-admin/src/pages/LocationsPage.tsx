@@ -1,3 +1,4 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   MapPin,
@@ -15,6 +16,7 @@ import {
   adminGetLocations,
   adminCreateLocation,
   adminUpdateLocation,
+  adminDeleteLocation,
   adminUploadLocationImage,
   adminGetFacts,
   adminCreateFact,
@@ -36,10 +38,7 @@ const SESSION_QUESTION_COUNT = 10;
 const LOCATION_MINIMUM_CORRECT = 6;
 
 function getApiError(error: unknown, fallback: string): string {
-  const responseMessage = (
-    error as { response?: { data?: { message?: string } } }
-  )?.response?.data?.message;
-  return responseMessage || fallback;
+  return adminError(error, fallback);
 }
 
 async function compressImage(
@@ -531,6 +530,10 @@ const LocationsPage: React.FC = () => {
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [showInactiveLocations, setShowInactiveLocations] = useState(false);
+  const [showInactiveQuestions, setShowInactiveQuestions] = useState(false);
+  const [mutationPending, setMutationPending] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [editLocation, setEditLocation] = useState<Location | null>(null);
   const [expandedLocationID, setExpandedLocationID] = useState<number | null>(null);
@@ -549,6 +552,13 @@ const LocationsPage: React.FC = () => {
     try {
       const response = await adminGetLocations();
       setLocations(response.data || []);
+      if (expandedLocationID !== null) {
+        setSubLoading(true);
+        try {
+          const [f, q] = await Promise.all([adminGetFacts(expandedLocationID), adminGetLocQuestions(expandedLocationID)]);
+          setFacts(f.data || []); setQuestions(q.data || []);
+        } finally { setSubLoading(false); }
+      }
     } catch (error) {
       setPageError(getApiError(error, 'Gagal mengambil daftar lokasi.'));
     } finally {
@@ -588,6 +598,8 @@ const LocationsPage: React.FC = () => {
       return;
     }
 
+    setShowInactiveQuestions(false);
+    setNewFact('');
     setExpandedLocationID(location.id);
     setActiveLocation(location);
     setSubLoading(true);
@@ -609,45 +621,71 @@ const LocationsPage: React.FC = () => {
   };
 
   const refreshLocationQuestions = async (locationID: number) => {
-    const response = await adminGetLocQuestions(locationID);
-    setQuestions(response.data || []);
+    try {
+      const response = await adminGetLocQuestions(locationID);
+      setQuestions(response.data || []);
+    } catch (error) {
+      setPageError(getApiError(error, 'Gagal memuat ulang bank soal. Klik Refresh.'));
+    }
   };
 
   const handleAddFact = async (locationID: number) => {
-    if (!newFact.trim()) return;
+    if (!newFact.trim() || mutationPending) return;
+    setMutationPending(true); setPageError(''); setNotice('');
     try {
       await adminCreateFact(locationID, newFact.trim());
       setNewFact('');
+      setNotice('Fakta berhasil ditambahkan.');
       const response = await adminGetFacts(locationID);
       setFacts(response.data || []);
     } catch (error) {
       setPageError(getApiError(error, 'Gagal menambahkan fakta budaya.'));
-    }
+    } finally { setMutationPending(false); }
   };
 
   const handleDeleteFact = async (factID: number, locationID: number) => {
-    if (!window.confirm('Hapus fakta budaya ini?')) return;
+    if (mutationPending || !window.confirm('Hapus fakta budaya ini?')) return;
+    setMutationPending(true); setPageError(''); setNotice('');
     try {
       await adminDeleteFact(factID);
+      setFacts(current => current.filter(f => f.id !== factID));
+      setNotice('Fakta berhasil dihapus.');
       const response = await adminGetFacts(locationID);
       setFacts(response.data || []);
     } catch (error) {
       setPageError(getApiError(error, 'Gagal menghapus fakta budaya.'));
-    }
+    } finally { setMutationPending(false); }
   };
 
   const handleDeactivateQuestion = async (questionID: number, locationID: number) => {
-    if (!window.confirm('Nonaktifkan soal ini? Soal tetap tersimpan di bank, tetapi tidak dipilih untuk sesi baru.')) {
+    if (mutationPending || !window.confirm('Arsipkan soal ini? Soal tidak akan dipilih untuk sesi baru. Riwayat tetap aman.')) {
       return;
     }
+    setMutationPending(true); setPageError(''); setNotice('');
     try {
       await adminDeleteLocQuestion(questionID);
+      setQuestions(current => current.map(q => q.id === questionID ? { ...q, is_active: false } : q));
+      setNotice('Soal berhasil diarsipkan. Centang Tampilkan nonaktif untuk melihatnya.');
       await refreshLocationQuestions(locationID);
     } catch (error) {
       setPageError(getApiError(error, 'Gagal menonaktifkan soal Jelajah.'));
-    }
+    } finally { setMutationPending(false); }
   };
 
+  const handleArchiveLocation = async (location: Location) => {
+    if (mutationPending || !window.confirm('Nonaktifkan lokasi ini? Lokasi tidak tampil pada peta pemain; progres lama tetap tersimpan.')) return;
+    setMutationPending(true); setPageError(''); setNotice('');
+    try {
+      await adminDeleteLocation(location.id);
+      setLocations(current => current.map(l => l.id === location.id ? { ...l, is_active: false } : l));
+      if (expandedLocationID === location.id) { setExpandedLocationID(null); setActiveLocation(null); }
+      setNotice('Lokasi berhasil diarsipkan.');
+      await fetchLocations();
+    } catch (error) { setPageError(getApiError(error, 'Gagal mengarsipkan lokasi.')); }
+    finally { setMutationPending(false); }
+  };
+  const visibleLocations = locations.filter(l => showInactiveLocations || l.is_active);
+  const visibleQuestions = questions.filter(q => showInactiveQuestions || q.is_active);
   const activeQuestionCount = questions.filter((question) => question.is_active).length;
 
   return (
@@ -658,12 +696,12 @@ const LocationsPage: React.FC = () => {
           <div>
             <h2 style={{ margin: 0, fontSize: '1.4rem' }}>Kelola Lokasi Jelajah</h2>
             <p style={{ margin: 0, fontSize: '0.8rem', opacity: 0.8 }}>
-              {locations.length} lokasi • bank soal dan fakta budaya dapat ditambah
+              {locations.filter(l => l.is_active).length} lokasi aktif / {locations.length} total • bank soal dan fakta budaya dapat ditambah
             </p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={() => void fetchLocations()} style={styles.btnSecondary}>
+          <button disabled={mutationPending || subLoading || loading} onClick={() => void fetchLocations()} style={styles.btnSecondary}>
             <RefreshCw size={14} /> Refresh
           </button>
           <button
@@ -678,17 +716,19 @@ const LocationsPage: React.FC = () => {
         </div>
       </div>
 
+      {notice && <div role="status" className="wood-panel" style={{ color: "#a5e8b0", marginBottom: 12 }}>{notice}</div>}
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}><input type="checkbox" checked={showInactiveLocations} onChange={e => setShowInactiveLocations(e.target.checked)} /> Tampilkan lokasi nonaktif</label>
       {pageError && <div className="wood-panel" style={{ color: '#ff9b9b', marginBottom: 12 }}>{pageError}</div>}
 
       {loading ? (
         <div className="wood-panel" style={{ textAlign: 'center', padding: 40, opacity: 0.6 }}>
           Memuat lokasi...
         </div>
-      ) : locations.length === 0 ? (
+      ) : visibleLocations.length === 0 ? (
         <div className="wood-panel" style={{ textAlign: 'center', padding: 40, opacity: 0.7 }}>
           Belum ada lokasi. Gunakan tombol Tambah Lokasi untuk membuat lokasi pertama.
         </div>
-      ) : locations.map((location) => (
+      ) : visibleLocations.map((location) => (
         <div key={location.id} className="wood-panel" style={{ padding: 0, overflow: 'hidden', marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', padding: '16px 20px', gap: 16 }}>
             <div style={{
@@ -730,7 +770,7 @@ const LocationsPage: React.FC = () => {
 
             <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
               <button
-                onClick={() => void openExpand(location)}
+                disabled={subLoading || mutationPending || loading} onClick={() => void openExpand(location)}
                 style={styles.btnIcon}
                 title="Kelola fakta dan bank soal"
               >
@@ -746,6 +786,7 @@ const LocationsPage: React.FC = () => {
               >
                 <Edit2 size={16} />
               </button>
+              {location.is_active && <button title="Arsipkan lokasi" aria-label="Arsipkan lokasi" disabled={mutationPending} onClick={() => void handleArchiveLocation(location)} style={styles.btnIcon}><Trash2 size={16} /></button>}
             </div>
           </div>
 
@@ -773,7 +814,7 @@ const LocationsPage: React.FC = () => {
                           if (event.key === 'Enter') void handleAddFact(location.id);
                         }}
                       />
-                      <button onClick={() => void handleAddFact(location.id)} style={styles.btnPrimary}>
+                      <button disabled={mutationPending} onClick={() => void handleAddFact(location.id)} style={styles.btnPrimary}>
                         <Plus size={14} />
                       </button>
                     </div>
@@ -791,7 +832,7 @@ const LocationsPage: React.FC = () => {
                       }}>
                         <span style={{ flex: 1, fontSize: '0.78rem', lineHeight: 1.5 }}>{fact.fact}</span>
                         <button
-                          onClick={() => void handleDeleteFact(fact.id, location.id)}
+                          disabled={mutationPending} onClick={() => void handleDeleteFact(fact.id, location.id)}
                           style={{ background: 'none', border: 'none', color: '#F44336', cursor: 'pointer', padding: 2, flexShrink: 0 }}
                           title="Hapus fakta"
                         >
@@ -809,6 +850,7 @@ const LocationsPage: React.FC = () => {
                         </div>
                         <div style={{ fontSize: '0.72rem', opacity: 0.7 }}>
                           {activeQuestionCount} aktif / {questions.length} total • 10 dipilih per sesi
+                          {activeQuestionCount < 10 && <span style={{ color: "#ff9b9b" }}> — Tambahkan soal sampai minimal 10.</span>}
                         </div>
                       </div>
                       <button
@@ -822,9 +864,10 @@ const LocationsPage: React.FC = () => {
                       </button>
                     </div>
 
-                    {questions.length === 0 ? (
+                    <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}><input type="checkbox" checked={showInactiveQuestions} onChange={e => setShowInactiveQuestions(e.target.checked)} /> Tampilkan nonaktif</label>
+                    {visibleQuestions.length === 0 ? (
                       <p style={{ opacity: 0.4, fontSize: '0.8rem' }}>Belum ada soal. Tambahkan soal untuk lokasi ini.</p>
-                    ) : questions.map((question, index) => (
+                    ) : visibleQuestions.map((question, index) => (
                       <div key={question.id} style={{
                         background: 'rgba(0,0,0,0.2)',
                         padding: '8px 12px',
@@ -852,9 +895,9 @@ const LocationsPage: React.FC = () => {
                             </button>
                             {question.is_active && (
                               <button
-                                onClick={() => void handleDeactivateQuestion(question.id, location.id)}
+                                disabled={mutationPending} onClick={() => void handleDeactivateQuestion(question.id, location.id)}
                                 style={{ background: 'none', border: 'none', color: '#F44336', cursor: 'pointer' }}
-                                title="Nonaktifkan soal"
+                                title="Arsipkan soal" aria-label="Arsipkan soal"
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -895,6 +938,7 @@ const LocationsPage: React.FC = () => {
           onSave={async () => {
             setShowLocationModal(false);
             setEditLocation(null);
+            setNotice('Lokasi berhasil disimpan.');
             await fetchLocations();
           }}
         />
@@ -911,6 +955,7 @@ const LocationsPage: React.FC = () => {
           onSave={async () => {
             setShowQuestionModal(false);
             setEditQuestion(null);
+            setNotice('Soal Jelajah berhasil disimpan.');
             await refreshLocationQuestions(activeLocation.id);
           }}
         />
@@ -920,3 +965,4 @@ const LocationsPage: React.FC = () => {
 };
 
 export default LocationsPage;
+

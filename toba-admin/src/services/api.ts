@@ -141,7 +141,7 @@ export const adminUploadMusic = (file: File) => {
 };
 
 export const adminDeleteMusic = (filename: string) =>
-  api.delete(`/admin/music/${filename}`);
+  api.delete(`/admin/music/${encodeURIComponent(filename)}`);
 
 // ── GALERI ────────────────────────────────────────────────
 export const adminGetGallery = () =>
@@ -165,3 +165,4 @@ export default api;
 // BGM aktif
 export const getActiveMusic = () => api.get<{filename: string; url: string}>('/music/active');
 export const setActiveMusic = (filename: string) => api.put<{filename: string; url: string}>('/admin/music/active', { filename });
+

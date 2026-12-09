@@ -1,3 +1,4 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Trophy, Plus, Edit2, Trash2, RefreshCw, X, Check } from 'lucide-react';
 import api from '../services/api';
@@ -102,7 +103,7 @@ const ChallengeModal = ({ challenge, onClose, onSave }: {
       if (isEdit) await api.put(`/admin/challenges/${challenge!.id}`, form);
       else await api.post('/admin/challenges', form);
       onSave();
-    } catch { setMsg('Gagal menyimpan.'); }
+    } catch (error) { setMsg(adminError(error, 'Gagal menyimpan.')); }
     finally { setSaving(false); }
   };
 
@@ -189,13 +190,18 @@ const ChallengeModal = ({ challenge, onClose, onSave }: {
 
 const ChallengePage: React.FC = () => {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [showInactive, setShowInactive] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [archiving, setArchiving] = useState(false);
   const [loading, setLoading]       = useState(true);
   const [showModal, setShowModal]   = useState(false);
   const [editItem, setEditItem]     = useState<Challenge | null>(null);
 
   const loadChallenges = useCallback(() => {
     return api.get<Challenge[]>('/admin/challenges')
-      .then(r => setChallenges(r.data || []))
+      .then(r => { setChallenges(r.data || []); setPageError(''); })
+      .catch(error => setPageError(adminError(error, 'Gagal memuat daftar.')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -209,10 +215,18 @@ const ChallengePage: React.FC = () => {
   }, [loadChallenges]);
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Nonaktifkan tantangan ini? Riwayat dan sesi pemain tetap disimpan.')) return;
-    await api.delete(`/admin/challenges/${id}`);
-    refreshChallenges();
+    if (archiving || !confirm('Arsipkan Tantangan ini? Riwayat pemain tetap disimpan.')) return;
+    setArchiving(true); setNotice(''); setPageError('');
+    try {
+      await api.delete(`/admin/challenges/${id}`);
+      setChallenges(current => current.map(item => item.id === id ? { ...item, is_active: false } : item));
+      setNotice('Tantangan berhasil diarsipkan.');
+      refreshChallenges();
+    } catch (error) { setPageError(adminError(error, 'Gagal mengarsipkan Tantangan.')); }
+    finally { setArchiving(false); }
   };
+
+  const visible = challenges.filter(item => showInactive || item.is_active);
 
   return (
     <div className="dashboard-container">
@@ -237,6 +251,9 @@ const ChallengePage: React.FC = () => {
         </div>
       </div>
 
+      {notice && <div role="status" className="wood-panel" style={{ color: "#a5e8b0", marginBottom: 12 }}>{notice}</div>}
+      {pageError && <div role="alert" style={styles.msgBox}>{pageError}</div>}
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}><input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} /> Tampilkan nonaktif</label>
       {/* Info */}
       <div className="wood-panel" style={{ borderLeft: '4px solid #D4AF37' }}>
         <p style={{ fontSize: '0.82rem', opacity: 0.8, lineHeight: 1.7 }}>
@@ -251,12 +268,12 @@ const ChallengePage: React.FC = () => {
         <div className="wood-panel" style={{ textAlign: 'center', padding: 40, opacity: 0.5 }}>
           Memuat...
         </div>
-      ) : challenges.length === 0 ? (
+      ) : visible.length === 0 ? (
         <div className="wood-panel" style={{ textAlign: 'center', padding: 60, opacity: 0.4 }}>
           <Trophy size={48} style={{ margin: '0 auto 12px', display: 'block' }}/>
           <p>Belum ada tantangan. Buat tantangan pertama!</p>
         </div>
-      ) : challenges.map(ch => (
+      ) : visible.map(ch => (
         <div key={ch.id} className="wood-panel">
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
             <div style={{ flex: 1 }}>
@@ -284,7 +301,7 @@ const ChallengePage: React.FC = () => {
                   color: '#D4AF37', cursor: 'pointer' }}>
                 <Edit2 size={16}/>
               </button>
-              <button onClick={() => handleDelete(ch.id)}
+              <button disabled={archiving || !ch.is_active} title="Arsipkan Tantangan" onClick={() => handleDelete(ch.id)}
                 style={{ background: 'none', border: 'none',
                   color: '#F44336', cursor: 'pointer' }}>
                 <Trash2 size={16}/>
@@ -298,7 +315,7 @@ const ChallengePage: React.FC = () => {
         <ChallengeModal
           challenge={editItem}
           onClose={() => setShowModal(false)}
-          onSave={() => { setShowModal(false); refreshChallenges(); }}/>
+          onSave={() => { setShowModal(false); setNotice('Tantangan berhasil disimpan.'); refreshChallenges(); }}/>
       )}
     </div>
   );

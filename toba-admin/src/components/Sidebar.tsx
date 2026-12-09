@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, MapPin, HelpCircle, Users,
   Trophy, Settings, Sword, LogOut, ChevronRight,
-  ChevronLeft, Menu, Music
+  ChevronLeft, Menu, Music, Image
 } from 'lucide-react';
 import '../styles/Sidebar.css';
 import logoToba     from '../assets/logo-toba.png';
@@ -19,6 +19,7 @@ const Sidebar: React.FC = () => {
     { name: 'Dashboard',   icon: <LayoutDashboard size={18}/>, path: '/dashboard'    },
     { name: 'Pemain',      icon: <Users size={18}/>,           path: '/players'      },
     { name: 'Lokasi',      icon: <MapPin size={18}/>,          path: '/locations'    },
+    { name: 'Gallery', icon: <Image size={18}/>, path: '/gallery' },
     { name: 'Trivia',      icon: <HelpCircle size={18}/>,      path: '/trivia'       },
     { name: 'Battle',      icon: <Sword size={18}/>,           path: '/battle'       },
     { name: 'Achievement', icon: <Trophy size={18}/>,          path: '/achievements' },
@@ -87,7 +88,7 @@ const Sidebar: React.FC = () => {
         <div className="sidebar-bottom">
           <div
             className="logout-btn"
-            onClick={() => alert('Logout')}
+            onClick={() => { localStorage.removeItem('adminToken'); localStorage.removeItem('adminData'); navigate('/login', { replace: true }); }}
             title={collapsed ? 'Keluar' : ''}
           >
             <LogOut size={18}/>

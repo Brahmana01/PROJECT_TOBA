@@ -1,5 +1,5 @@
+import { adminError } from '../services/adminFeedback';
 import React, { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
 import { Sword, Plus, Edit2, Trash2, RefreshCw, X, Check } from 'lucide-react';
 import { adminGetBattleQuestions, adminCreateBattleQuestion, adminUpdateBattleQuestion, adminDeleteBattleQuestion } from '../services/api';
 import type { BattleQuestion, QuestionOption } from '../types';
@@ -35,10 +35,7 @@ const BattleQuestionModal = ({ question, onClose, onSave }: {
       else await adminCreateBattleQuestion(payload);
       onSave();
     } catch (error: unknown) {
-      const message = axios.isAxiosError<{ message?: string }>(error)
-        ? error.response?.data?.message
-        : undefined;
-      setMsg(message || 'Gagal menyimpan soal Battle.');
+      setMsg(adminError(error, 'Gagal menyimpan soal Battle.'));
     }
     finally { setSaving(false); }
   };
@@ -91,10 +88,15 @@ const BattlePage: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [editQ, setEditQ]         = useState<BattleQuestion | null>(null);
   const [search, setSearch]       = useState('');
+  const [showInactive, setShowInactive] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [archiving, setArchiving] = useState(false);
 
   const loadQuestions = useCallback(() => {
     return adminGetBattleQuestions()
-      .then(r => setQuestions(r.data || []))
+      .then(r => { setQuestions(r.data || []); setPageError(''); })
+      .catch(error => setPageError(adminError(error, 'Gagal memuat bank soal Battle.')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -108,21 +110,20 @@ const BattlePage: React.FC = () => {
   }, [loadQuestions]);
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Nonaktifkan soal ini? Data dan riwayat pertandingan tetap disimpan.')) return;
+    if (archiving || !confirm('Arsipkan soal ini? Data dan riwayat pertandingan tetap disimpan.')) return;
+    setArchiving(true); setNotice(''); setPageError('');
     try {
       await adminDeleteBattleQuestion(id);
+      setQuestions(current => current.map(q => q.id === id ? { ...q, is_active: false } : q));
+      setNotice('Soal Battle berhasil diarsipkan.');
       refreshQuestions();
     } catch (error: unknown) {
-      const message = axios.isAxiosError<{ message?: string }>(error)
-        ? error.response?.data?.message
-        : undefined;
-      alert(message || 'Soal tidak dapat dinonaktifkan saat ini.');
-      refreshQuestions();
-    }
+      setPageError(adminError(error, 'Soal tidak dapat diarsipkan.'));
+    } finally { setArchiving(false); }
   };
 
   const filtered = questions.filter(q =>
-    q.question.toLowerCase().includes(search.toLowerCase())
+    (showInactive || q.is_active) && q.question.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -143,12 +144,15 @@ const BattlePage: React.FC = () => {
         </div>
       </div>
 
+      {notice && <div role="status" className="wood-panel" style={{ color: "#a5e8b0", marginBottom: 12 }}>{notice}</div>}
+      {pageError && <div role="alert" style={styles.msgBox}>{pageError}</div>}
       <div className="wood-panel">
         <div style={{ display: 'flex', gap: 12, marginBottom: 20, alignItems: 'center' }}>
           <input
             value={search} onChange={e => setSearch(e.target.value)}
             style={{...styles.input, flex: 1, margin: 0}} placeholder="Cari soal..."
           />
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem" }}><input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} /> Tampilkan nonaktif</label>
           <span style={{ fontSize: '0.8rem', opacity: 0.5 }}>{filtered.filter(q => q.is_active).length} aktif / {filtered.length} total</span>
         </div>
 
@@ -178,8 +182,8 @@ const BattlePage: React.FC = () => {
                 ><Edit2 size={14}/></button>
                 <button
                   onClick={() => handleDelete(q.id)}
-                  disabled={!!q.is_in_active_room}
-                  title={q.is_in_active_room ? 'Soal sedang dipakai room yang belum selesai.' : 'Nonaktifkan soal'}
+                  disabled={archiving || !q.is_active || !!q.is_in_active_room}
+                  title={q.is_in_active_room ? 'Soal sedang dipakai room yang belum selesai.' : 'Arsipkan soal'}
                   style={{ background: 'none', border: 'none', color: '#F44336', cursor: q.is_in_active_room ? 'not-allowed' : 'pointer', opacity: q.is_in_active_room ? 0.35 : 1 }}
                 ><Trash2 size={14}/></button>
               </div>
@@ -200,7 +204,7 @@ const BattlePage: React.FC = () => {
       </div>
 
       {showModal && (
-        <BattleQuestionModal question={editQ} onClose={() => setShowModal(false)} onSave={() => { setShowModal(false); refreshQuestions(); }}/>
+        <BattleQuestionModal question={editQ} onClose={() => setShowModal(false)} onSave={() => { setShowModal(false); setNotice('Soal Battle berhasil disimpan.'); refreshQuestions(); }}/>
       )}
     </div>
   );

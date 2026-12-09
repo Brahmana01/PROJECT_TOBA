@@ -18,7 +18,7 @@ func GetAdminStats(c *fiber.Ctx) error {
 	config.DB.Model(&models.PlayerTriviaHistory{}).Count(&totalTrivia)
 
 	var totalLocation int64
-	config.DB.Model(&models.Location{}).Where("deleted_at IS NULL").Count(&totalLocation)
+	config.DB.Model(&models.Location{}).Where("deleted_at IS NULL AND is_active = ?", true).Count(&totalLocation)
 
 	return c.JSON(fiber.Map{
 		"total_players":  totalPlayers,
@@ -27,3 +27,4 @@ func GetAdminStats(c *fiber.Ctx) error {
 		"total_location": totalLocation,
 	})
 }
+

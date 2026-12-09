@@ -145,7 +145,7 @@ func AdminCreateLocationQuestion(c *fiber.Ctx) error {
 			}
 		}
 
-		return nil
+		return tx.Preload("Options", func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }).First(&question, question.ID).Error
 	})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -153,16 +153,10 @@ func AdminCreateLocationQuestion(c *fiber.Ctx) error {
 				"message": "Lokasi tidak ditemukan",
 			})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal membuat soal Jelajah",
-		})
+		return adminDBError(c, "Gagal membuat soal Jelajah", err)
 	}
 
-	if err := config.DB.Preload("Options", func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }).First(&question, question.ID).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Soal tersimpan tetapi gagal mengambil detailnya",
-		})
-	}
+	
 
 	return c.Status(fiber.StatusCreated).JSON(question)
 }
@@ -249,9 +243,7 @@ func AdminUpdateLocationQuestion(c *fiber.Ctx) error {
 				"message": err.Error(),
 			})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal memperbarui soal Jelajah",
-		})
+		return adminDBError(c, "Gagal memperbarui soal Jelajah", err)
 	}
 
 	if err := config.DB.Preload("Options", func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }).First(&question, question.ID).Error; err != nil {
@@ -275,9 +267,7 @@ func AdminDeleteLocationQuestion(c *fiber.Ctx) error {
 		Where("id = ?", uint(id)).
 		Updates(map[string]interface{}{"is_active": false, "updated_by": auditAdminID(c)})
 	if result.Error != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal menonaktifkan soal Jelajah",
-		})
+		return adminDBError(c, "Gagal menonaktifkan soal Jelajah", result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -289,3 +279,4 @@ func AdminDeleteLocationQuestion(c *fiber.Ctx) error {
 		"message": "Soal Jelajah berhasil dinonaktifkan",
 	})
 }
+

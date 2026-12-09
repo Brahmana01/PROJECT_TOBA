@@ -1,50 +1,63 @@
 package admin
 
 import (
+	"errors"
+	"strconv"
+	"strings"
 	"toba-backend/config"
 	"toba-backend/models"
 
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
 )
 
 func AdminGetLocationFacts(c *fiber.Ctx) error {
-	locationID := c.Params("id")
-	var facts []models.LocationFact
-	config.DB.Where("location_id = ?", locationID).Find(&facts)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return c.Status(400).JSON(fiber.Map{"message": "ID lokasi tidak valid"})
+	}
+	facts := []models.LocationFact{}
+	if err := config.DB.Where("location_id = ?", uint(id)).Order("id ASC").Find(&facts).Error; err != nil {
+		return adminDBError(c, "Gagal mengambil fakta lokasi", err)
+	}
 	return c.JSON(facts)
 }
 
 func AdminCreateLocationFact(c *fiber.Ctx) error {
-	locationID := c.Params("id")
-
-	type Input struct {
-		Fact string `json:"fact"`
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return c.Status(400).JSON(fiber.Map{"message": "ID lokasi tidak valid"})
 	}
-
-	var input Input
+	var input struct { Fact string `json:"fact"` }
 	if err := c.BodyParser(&input); err != nil {
 		return c.Status(400).JSON(fiber.Map{"message": "Input tidak valid"})
 	}
-
-	locID := parseUint(locationID)
-	fact := models.LocationFact{
-		CreatedBy:  auditAdminID(c),
-		LocationID: locID,
-		Fact:       input.Fact,
+	input.Fact = strings.TrimSpace(input.Fact)
+	if input.Fact == "" {
+		return c.Status(400).JSON(fiber.Map{"message": "Fakta budaya wajib diisi"})
 	}
-
+	var location models.Location
+	if err := config.DB.Where("id = ? AND deleted_at IS NULL", uint(id)).First(&location).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return c.Status(404).JSON(fiber.Map{"message": "Lokasi tidak ditemukan"})
+		}
+		return adminDBError(c, "Gagal memeriksa lokasi", err)
+	}
+	fact := models.LocationFact{CreatedBy: auditAdminID(c), LocationID: uint(id), Fact: input.Fact}
 	if err := config.DB.Create(&fact).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"message": "Gagal membuat fakta lokasi"})
+		return adminDBError(c, "Gagal membuat fakta lokasi", err)
 	}
-
 	return c.Status(201).JSON(fact)
 }
 
 func AdminDeleteLocationFact(c *fiber.Ctx) error {
-	id := c.Params("id")
-	result := config.DB.Delete(&models.LocationFact{}, id)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return c.Status(400).JSON(fiber.Map{"message": "ID fakta tidak valid"})
+	}
+	result := config.DB.Delete(&models.LocationFact{}, uint(id))
 	if result.Error != nil {
-		return c.Status(500).JSON(fiber.Map{"message": "Gagal menghapus fakta lokasi"})
+		return adminDBError(c, "Gagal menghapus fakta lokasi", result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return c.Status(404).JSON(fiber.Map{"message": "Fakta lokasi tidak ditemukan"})

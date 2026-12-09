@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
+import GalleryPage from './pages/GalleryPage';
 import PlayersPage from './pages/PlayersPage';
 import LocationsPage from './pages/LocationsPage';
 import TriviaPage from './pages/TriviaPage';
@@ -29,6 +30,7 @@ const AdminLayout = () => (
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/players" element={<PlayersPage />} />
         <Route path="/locations" element={<LocationsPage />} />
+        <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/trivia" element={<TriviaPage />} />
         <Route path="/battle" element={<BattlePage />} />
         <Route path="/achievements" element={<AchievementsPage />} />

@@ -81,7 +81,7 @@ func validateBattleQuestionInput(input *battleQuestionInput) error {
 
 func AdminGetBattleQuestions(c *fiber.Ctx) error {
 	var questions []models.BattleQuestion
-	if err := config.DB.Preload("Options").Order("id ASC").Find(&questions).Error; err != nil {
+	if err := config.DB.Preload("Options", func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }).Order("id ASC").Find(&questions).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"message": "Gagal mengambil bank soal Battle",
 		})
@@ -149,14 +149,12 @@ func AdminCreateBattleQuestion(c *fiber.Ctx) error {
 				return err
 			}
 		}
-		return nil
+		return tx.Preload("Options", func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }).First(&question, question.ID).Error
 	}); err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal membuat soal Battle"})
+		return adminDBError(c, "Gagal membuat soal Battle", err)
 	}
 
-	if err := config.DB.Preload("Options").First(&question, question.ID).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Soal dibuat tetapi gagal mengambil hasil"})
-	}
+	
 	return c.Status(fiber.StatusCreated).JSON(question)
 }
 
@@ -224,10 +222,10 @@ func AdminUpdateBattleQuestion(c *fiber.Ctx) error {
 		if strings.Contains(err.Error(), "data opsi lama tidak valid") {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"message": err.Error()})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal memperbarui soal Battle"})
+		return adminDBError(c, "Gagal memperbarui soal Battle", err)
 	}
 
-	if err := config.DB.Preload("Options").First(&question, question.ID).Error; err != nil {
+	if err := config.DB.Preload("Options", func(db *gorm.DB) *gorm.DB { return db.Order("id ASC") }).First(&question, question.ID).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Soal diperbarui tetapi gagal mengambil hasil"})
 	}
 	return c.JSON(question)
@@ -261,7 +259,8 @@ func AdminDeleteBattleQuestion(c *fiber.Ctx) error {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Soal Battle tidak ditemukan"})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal menonaktifkan soal Battle"})
+		return adminDBError(c, "Gagal menonaktifkan soal Battle", err)
 	}
 	return c.JSON(fiber.Map{"message": "Soal Battle berhasil dinonaktifkan"})
 }
+

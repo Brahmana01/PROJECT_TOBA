@@ -47,6 +47,7 @@ func AdminCreateLocation(c *fiber.Ctx) error {
 		RewardXP    int    `json:"reward_xp"`
 		RewardStars int    `json:"reward_stars"`
 		LevelOrder  int    `json:"level_order"`
+		IsActive    *bool  `json:"is_active"`
 	}
 	if err := c.BodyParser(&input); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -110,6 +111,7 @@ func AdminCreateLocation(c *fiber.Ctx) error {
 			IsActive:       true,
 		}
 
+		if input.IsActive != nil { location.IsActive = *input.IsActive }
 		return tx.Create(&location).Error
 	})
 	if err != nil {
@@ -118,9 +120,7 @@ func AdminCreateLocation(c *fiber.Ctx) error {
 				"message": "Urutan level sudah digunakan lokasi lain",
 			})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal membuat lokasi baru",
-		})
+		return adminDBError(c, "Gagal membuat lokasi baru", err)
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(location)
@@ -211,18 +211,27 @@ func AdminUpdateLocation(c *fiber.Ctx) error {
 				"message": "Urutan level sudah digunakan lokasi lain",
 			})
 		}
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"message": "Gagal memperbarui lokasi",
-		})
+		return adminDBError(c, "Gagal memperbarui lokasi", err)
 	}
 
 	return c.JSON(location)
 }
 
 func AdminDeleteLocation(c *fiber.Ctx) error {
-	return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-		"message": "Lokasi tidak dihapus permanen agar progres pemain tetap aman. Nonaktifkan lokasi melalui Edit Lokasi.",
-	})
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "ID lokasi tidak valid"})
+	}
+	result := config.DB.Model(&models.Location{}).
+		Where("id = ? AND deleted_at IS NULL", uint(id)).
+		Updates(map[string]interface{}{"is_active": false, "updated_by": auditAdminID(c)})
+	if result.Error != nil {
+		return adminDBError(c, "Gagal mengarsipkan lokasi", result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"message": "Lokasi tidak ditemukan"})
+	}
+	return c.JSON(fiber.Map{"message": "Lokasi berhasil dinonaktifkan", "is_active": false})
 }
 
 func AdminUploadLocationImage(c *fiber.Ctx) error {
@@ -272,3 +281,4 @@ func AdminUploadLocationImage(c *fiber.Ctx) error {
 		"url":      "/uploads/locations/" + filename,
 	})
 }
+
