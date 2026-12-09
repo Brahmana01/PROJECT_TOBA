@@ -13,6 +13,7 @@ const MusicPage: React.FC = () => {
   const [msg, setMsg]           = useState('');
   const [active, setActive] = useState('');
   const [selecting, setSelecting] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileRef  = useRef<HTMLInputElement>(null);
 
@@ -51,14 +52,23 @@ const MusicPage: React.FC = () => {
   };
 
   const handleDelete = async (filename: string) => {
-    if (!confirm(`Hapus file "${filename}"?`)) return;
+    if (deleting || selecting) return;
+    const wasActive = active === filename;
+    if (!confirm(`Hapus file "${filename}"?${wasActive ? ' BGM akan kembali ke musik bawaan game.' : ''}`)) return;
+    setDeleting(filename);
+    setMsg('');
     try {
-      await adminDeleteMusic(filename);
+      const response = await adminDeleteMusic(filename);
+      const clearedActive = response.data?.active_cleared === true || wasActive;
       if (playing === filename) stopAudio();
       setFiles(current => current.filter(file => file.filename !== filename));
-      setMsg('✓ File berhasil dihapus.');
-      refreshMusic();
-    } catch (error) { setMsg(adminError(error, 'Gagal menghapus file.')); }
+      if (clearedActive) setActive('');
+      setMsg(clearedActive ? '✓ BGM aktif berhasil dihapus. Game akan memakai musik bawaan saat dibuka ulang.' : '✓ File berhasil dihapus.');
+      await loadMusic();
+    } catch (error) {
+      setMsg(adminError(error, 'Gagal menghapus file.'));
+      await loadMusic();
+    } finally { setDeleting(null); }
   };
 
   const playAudio = (file: MusicFile) => {
@@ -115,8 +125,8 @@ const MusicPage: React.FC = () => {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={refreshMusic} style={styles.btnSecondary}><RefreshCw size={14}/> Refresh</button>
-          <button onClick={() => fileRef.current?.click()} style={styles.btnPrimary} disabled={uploading}>
+          <button disabled={deleting !== null || selecting} onClick={refreshMusic} style={styles.btnSecondary}><RefreshCw size={14}/> Refresh</button>
+          <button onClick={() => fileRef.current?.click()} style={styles.btnPrimary} disabled={uploading || deleting !== null || selecting}>
             <Upload size={14}/> {uploading ? 'Mengupload...' : 'Upload Audio'}
           </button>
           <input ref={fileRef} type="file" accept=".mp3,.ogg,.wav" style={{ display: 'none' }} onChange={handleUpload}/>
@@ -181,11 +191,11 @@ const MusicPage: React.FC = () => {
                   >
                     {playing === file.filename ? <><Pause size={13}/> Stop</> : <><Play size={13}/> Preview</>}
                   </button>
-                  <button disabled={selecting || active === file.filename} onClick={() => void chooseBGM(file.filename)} style={styles.btnSecondary}>
+                  <button disabled={selecting || deleting !== null || active === file.filename} onClick={() => void chooseBGM(file.filename)} style={styles.btnSecondary}>
                     {active === file.filename ? 'BGM Aktif' : 'Jadikan BGM'}
                   </button>
-                  <button title={active === file.filename ? 'Pilih BGM lain sebelum menghapus file aktif' : 'Hapus file'} disabled={active === file.filename || selecting} onClick={() => handleDelete(file.filename)} style={{ ...styles.btnIcon, color: '#F44336' }}>
-                    <Trash2 size={15}/>
+                  <button type="button" aria-label={`Hapus ${file.filename}`} title="Hapus file" disabled={deleting !== null || selecting} onClick={() => void handleDelete(file.filename)} style={{ ...styles.btnIcon, color: '#F44336' }}>
+                    {deleting === file.filename ? "..." : <Trash2 size={15}/>}
                   </button>
                 </div>
               </div>

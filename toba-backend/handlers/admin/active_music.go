@@ -5,6 +5,7 @@ import (
  "os"
  "path/filepath"
  "strings"
+ "sync"
  "toba-backend/config"
  "toba-backend/models"
  "github.com/gofiber/fiber/v2"
@@ -13,6 +14,8 @@ import (
 )
 
 const activeMusicKey = "bgm_main"
+
+var musicMutationMu sync.Mutex
 
 func validMusicFile(name string) bool {
  if name == "" || filepath.Base(name) != name || strings.ContainsAny(name, `/\`) || strings.Contains(name, "..") { return false }
@@ -32,6 +35,8 @@ func GetActiveMusic(c *fiber.Ctx) error {
 }
 
 func AdminSetActiveMusic(c *fiber.Ctx) error {
+ musicMutationMu.Lock()
+ defer musicMutationMu.Unlock()
  var input struct { Filename string `json:"filename"` }
  if err := c.BodyParser(&input); err != nil || !validMusicFile(input.Filename) { return c.Status(400).JSON(fiber.Map{"message":"File audio tidak valid atau tidak ditemukan"}) }
  setting := models.GameSetting{SettingKey:activeMusicKey, SettingValue:input.Filename, Description:"Backsound utama game", UpdatedBy:auditAdminID(c)}

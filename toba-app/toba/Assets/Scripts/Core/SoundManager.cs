@@ -35,10 +35,12 @@ public class SoundManager : MonoBehaviour
         var bgmGO = new GameObject("BGM"); bgmGO.transform.SetParent(transform);
         bgmSource = bgmGO.AddComponent<AudioSource>();
         bgmSource.loop = true; bgmSource.playOnAwake = false;
+        bgmSource.spatialBlend = 0f;
 
         var sfxGO = new GameObject("SFX"); sfxGO.transform.SetParent(transform);
         sfxSource = sfxGO.AddComponent<AudioSource>();
         sfxSource.loop = false; sfxSource.playOnAwake = false;
+        sfxSource.spatialBlend = 0f;
     }
 
     void LoadSettings()
@@ -66,41 +68,104 @@ public class SoundManager : MonoBehaviour
     {
         remoteLoading = true;
         string api = APIManager.Instance != null ? APIManager.Instance.GetBaseUrl() : "";
-        if (!Uri.TryCreate(api, UriKind.Absolute, out Uri apiUri)) { remoteLoading = false; yield break; }
+        if (!Uri.TryCreate(api, UriKind.Absolute, out Uri apiUri))
+        {
+            Debug.LogWarning("[BGM] API URL tidak tersedia.");
+            remoteLoading = false;
+            yield break;
+        }
+
         string origin = apiUri.GetLeftPart(UriPartial.Authority);
         ActiveMusic active = null;
-        using (var request = UnityWebRequest.Get(api.TrimEnd('/') + "/music/active"))
+        // Coba kembali jika koneksi belum siap saat aplikasi dibuka.
+        for (int attempt = 0; attempt < 3; attempt++)
         {
-            request.timeout = 10;
-            yield return request.SendWebRequest();
-            if (request.result == UnityWebRequest.Result.Success)
+            using (var request = UnityWebRequest.Get(api.TrimEnd('/') + "/music/active"))
             {
-                try { active = JsonUtility.FromJson<ActiveMusic>(request.downloadHandler.text); }
-                catch (Exception ex) { Debug.LogWarning("[BGM] " + ex.Message); }
+                request.timeout = 15;
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    try { active = JsonUtility.FromJson<ActiveMusic>(request.downloadHandler.text); }
+                    catch (Exception ex) { Debug.LogWarning("[BGM] JSON: " + ex.Message); }
+                }
+                else Debug.LogWarning("[BGM] Metadata HTTP " + request.responseCode + ": " + request.error);
             }
+            if (active != null) break;
+            if (attempt < 2) yield return new WaitForSecondsRealtime(5f);
         }
-        if (active == null || string.IsNullOrEmpty(active.filename) || active.url != "/uploads/music/" + active.filename || active.filename.Contains("/") || active.filename.Contains("\\")) { remoteLoading = false; yield break; }
+
+        if (active == null || string.IsNullOrEmpty(active.filename))
+        {
+            Debug.Log("[BGM] Tidak ada BGM server yang dapat dimuat. Memakai audio bawaan.");
+            remoteLoading = false;
+            yield break;
+        }
+        if (active.filename.Contains("/") || active.filename.Contains("\\") ||
+            active.url != "/uploads/music/" + active.filename)
+        {
+            Debug.LogWarning("[BGM] Nama atau URL audio tidak valid.");
+            remoteLoading = false;
+            yield break;
+        }
+
         AudioType type;
         switch (System.IO.Path.GetExtension(active.filename).ToLowerInvariant())
         {
             case ".mp3": type = AudioType.MPEG; break;
             case ".ogg": type = AudioType.OGGVORBIS; break;
             case ".wav": type = AudioType.WAV; break;
-            default: remoteLoading = false; yield break;
+            default:
+                Debug.LogWarning("[BGM] Format audio tidak didukung: " + active.filename);
+                remoteLoading = false;
+                yield break;
         }
-        using (var request = UnityWebRequestMultimedia.GetAudioClip(origin + "/uploads/music/" + Uri.EscapeDataString(active.filename), type))
+
+        string audioUrl = origin + "/uploads/music/" + Uri.EscapeDataString(active.filename);
+        Debug.Log("[BGM] Memuat " + audioUrl);
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            request.timeout = 120;
-            yield return request.SendWebRequest();
-            if (request.result == UnityWebRequest.Result.Success)
+            using (var request = UnityWebRequestMultimedia.GetAudioClip(audioUrl, type))
             {
-                try { remoteMain = DownloadHandlerAudioClip.GetContent(request); }
-                catch (Exception ex) { Debug.LogWarning("[BGM] " + ex.Message); }
+                request.timeout = 180;
+                var handler = (DownloadHandlerAudioClip)request.downloadHandler;
+                // Audio dikompresi dalam memori jika platform mendukung.
+                handler.compressed = type != AudioType.WAV;
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    try { remoteMain = DownloadHandlerAudioClip.GetContent(request); }
+                    catch (Exception ex) { Debug.LogWarning("[BGM] Decode: " + ex.Message); }
+                }
+                else Debug.LogWarning("[BGM] Audio HTTP " + request.responseCode + ": " + request.error);
             }
-            else Debug.LogWarning("[BGM] Audio server gagal: " + request.error);
+            if (remoteMain != null && remoteMain.samples > 0 && remoteMain.loadState != AudioDataLoadState.Failed) break;
+            if (remoteMain != null) Destroy(remoteMain);
+            remoteMain = null;
+            if (attempt == 0) yield return new WaitForSecondsRealtime(5f);
         }
+
         remoteLoading = false;
-        if (remoteMain != null && requestedBgm == "bgm_main" && !bgmStopped) ApplyBGM(remoteMain);
+        if (remoteMain != null && requestedBgm == "bgm_main" && !bgmStopped)
+        {
+            ApplyBGM(remoteMain);
+            Debug.Log("[BGM] Audio server siap: " + active.filename +
+                ", durasi=" + remoteMain.length + ", volume=" + bgmSource.volume +
+                ", muted=" + isMuted + ", playing=" + bgmSource.isPlaying);
+        }
+        else if (remoteMain == null)
+            Debug.LogWarning("[BGM] Gagal memuat audio server; musik bawaan dipertahankan.");
+    }
+
+    private void EnsureAudioListener()
+    {
+        foreach (var listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            if (listener.isActiveAndEnabled) return;
+
+        var own = GetComponent<AudioListener>();
+        if (own == null) own = gameObject.AddComponent<AudioListener>();
+        own.enabled = true;
+        Debug.Log("[BGM] AudioListener cadangan diaktifkan.");
     }
 
     private void ApplyBGM(AudioClip clip)
@@ -110,11 +175,13 @@ public class SoundManager : MonoBehaviour
         bgmSource.clip = clip;
         bgmSource.volume = isMuted ? 0 : bgmVolume;
         bgmSource.Play();
+        Debug.Log("[BGM] Play " + clip.name + ", volume=" + bgmSource.volume + ", muted=" + isMuted);
     }
 
     // ── BGM ───────────────────────────────────────────────
     public void PlayBGM(string name)
     {
+        EnsureAudioListener();
         requestedBgm = name;
         bgmStopped = false;
         if (name == "bgm_main" && remoteMain != null) { ApplyBGM(remoteMain); return; }

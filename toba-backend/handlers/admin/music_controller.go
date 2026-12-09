@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"errors"
 	"toba-backend/config"
 	"toba-backend/models"
 	"os"
@@ -99,26 +100,45 @@ func AdminUploadMusic(c *fiber.Ctx) error {
 }
 
 func AdminDeleteMusic(c *fiber.Ctx) error {
-	filename := c.Params("filename")
+ filename := c.Params("filename")
+ if filename == "" || filepath.Base(filename) != filename || strings.ContainsAny(filename, `/\`) || strings.Contains(filename, "..") {
+  return c.Status(400).JSON(fiber.Map{"message": "Nama file tidak valid"})
+ }
+ switch strings.ToLower(filepath.Ext(filename)) {
+ case ".mp3", ".ogg", ".wav":
+ default:
+  return c.Status(400).JSON(fiber.Map{"message":"Format audio tidak valid"})
+ }
 
-	if strings.Contains(filename, "..") || strings.Contains(filename, "/") {
-		return c.Status(400).JSON(fiber.Map{
-			"message": "Nama file tidak valid",
-		})
-	}
+ musicMutationMu.Lock()
+ defer musicMutationMu.Unlock()
+ path := filepath.Join("uploads", "music", filename)
+ info, err := os.Lstat(path)
+ if errors.Is(err, os.ErrNotExist) {
+  return c.Status(404).JSON(fiber.Map{"message":"File tidak ditemukan"})
+ }
+ if err != nil || !info.Mode().IsRegular() {
+  return c.Status(500).JSON(fiber.Map{"message":"File audio tidak dapat diakses"})
+ }
 
-	var count int64
-	if err := config.DB.Model(&models.GameSetting{}).Where("setting_key = ? AND setting_value = ?", activeMusicKey, filename).Count(&count).Error; err != nil { return c.Status(500).JSON(fiber.Map{"message":"Gagal memeriksa BGM"}) }
-	if count > 0 { return c.Status(409).JSON(fiber.Map{"message":"Pilih BGM lain sebelum menghapus file aktif"}) }
-	path := filepath.Join("./uploads/music", filename)
-
-	if err := os.Remove(path); err != nil {
-		return c.Status(404).JSON(fiber.Map{
-			"message": "File tidak ditemukan",
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"message": "File berhasil dihapus",
-	})
+ // Jika file merupakan BGM aktif, kosongkan pilihan terlebih dahulu.
+ // GetActiveMusic akan mengembalikan pilihan kosong dan Unity memakai BGM bawaan.
+ cleared := config.DB.Model(&models.GameSetting{}).
+  Where("setting_key = ? AND setting_value = ?", activeMusicKey, filename).
+  Update("setting_value", "")
+ if cleared.Error != nil {
+  return c.Status(500).JSON(fiber.Map{"message":"Gagal melepaskan pilihan BGM; file belum dihapus"})
+ }
+ if err := os.Remove(path); err != nil {
+  if cleared.RowsAffected > 0 {
+   restore := config.DB.Model(&models.GameSetting{}).
+    Where("setting_key = ? AND setting_value = ?", activeMusicKey, "").
+    Update("setting_value", filename)
+   if restore.Error != nil {
+    return c.Status(500).JSON(fiber.Map{"message":"File gagal dihapus dan pilihan BGM belum dapat dipulihkan. Pilih ulang BGM."})
+   }
+  }
+  return c.Status(500).JSON(fiber.Map{"message":"Gagal menghapus file audio di server"})
+ }
+ return c.JSON(fiber.Map{"message":"File berhasil dihapus", "active_cleared": cleared.RowsAffected > 0})
 }
