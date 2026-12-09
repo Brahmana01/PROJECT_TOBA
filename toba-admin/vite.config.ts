@@ -9,6 +9,10 @@ export default defineConfig({
         target: 'http://43.173.13.187',
         changeOrigin: true,
       },
+      '/uploads': {
+        target: 'http://43.173.13.187',
+        changeOrigin: true,
+      },
     },
   },
 })
