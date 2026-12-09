@@ -50,11 +50,11 @@ func AdminUploadMusic(c *fiber.Ctx) error {
 		})
 	}
 
-	const maxMusicSize = 15 * 1024 * 1024
+	const maxMusicSize = 100 * 1024 * 1024
 
 	if file.Size > maxMusicSize {
 		return c.Status(400).JSON(fiber.Map{
-			"message": "Ukuran audio maksimal 15MB",
+			"message": "Ukuran audio maksimal 100MB",
 		})
 	}
 

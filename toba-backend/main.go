@@ -80,6 +80,7 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:        "TOBA API v1.0",
 		ReadBufferSize: 8192,
+		BodyLimit:      110 * 1024 * 1024,
 	})
 
 	app.Use(logger.New())
@@ -124,7 +125,7 @@ func main() {
 	fmt.Println("   WebSocket: ws://localhost:8080/ws/")
 	fmt.Println("   API Rate Limit: 60 request/menit/IP")
 	fmt.Println("   Auth Rate Limit: 5 request/menit/IP")
-	fmt.Println("   Player Protected Routes: AKTIF")	
+	fmt.Println("   Player Protected Routes: AKTIF")
 	fmt.Println("   Admin Protected Routes: AKTIF")
 	fmt.Println("========================================")
 	fmt.Println()
