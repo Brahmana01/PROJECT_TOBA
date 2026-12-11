@@ -8,12 +8,19 @@ import (
 )
 
 func GetAllPlayers(c *fiber.Ctx) error {
-	var players []models.Player
+	players := make([]models.Player, 0)
 
-	config.DB.
+	err := config.DB.
 		Where("is_active = ?", true).
 		Order("created_at DESC").
-		Find(&players)
+		Find(&players).
+		Error
+
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"message": "Gagal mengambil data pemain",
+		})
+	}
 
 	return c.JSON(fiber.Map{
 		"total":   len(players),

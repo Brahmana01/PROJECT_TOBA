@@ -29,6 +29,13 @@ export const adminLogin = (data: { username: string; password: string }) =>
 // ── STATS & PLAYERS ───────────────────────────────────────
 export const getAdminStats = () => api.get('/admin/stats');
 export const getAllPlayers = () => api.get('/admin/players');
+export const updatePlayerPremium = (
+  playerId: number,
+  isPremium: boolean
+) =>
+  api.patch(`/admin/players/${playerId}/premium`, {
+    is_premium: isPremium
+  });
 
 // ── LOKASI ─────────────────────────────────────────────────
 export const adminGetLocations = () => api.get('/admin/locations');

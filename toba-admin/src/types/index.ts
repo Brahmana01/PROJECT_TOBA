@@ -6,6 +6,7 @@ export interface AdminStats {
 }
 
 export interface Player {
+  is_premium: boolean;
   id: number; user_code: string; username: string; name: string;
   level: number; xp: number; stars: number; is_active: boolean; created_at: string;
 }
