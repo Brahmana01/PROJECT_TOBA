@@ -33,6 +33,7 @@ public class ScreenManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        AdManager.CreateInstance();
     }
 
     // ============================================================
@@ -76,6 +77,13 @@ public class ScreenManager : MonoBehaviour
         _currentScreenName = newScreen.GetType()
             .Name
             .Replace("Screen", "");
+
+        if (AdManager.Instance != null)
+        {
+            AdManager.Instance.SetScreen(
+                _currentScreenName
+            );
+        }
 
         // Tutup screen sebelumnya.
         if (previousScreen != null &&
