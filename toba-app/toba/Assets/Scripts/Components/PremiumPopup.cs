@@ -69,21 +69,20 @@ public static class PremiumPopup
         );
 
         string description = isPremium
-            ? "Premium aktif\n\n"
-              + "Akun ini bebas iklan."
-            : "Informasi untuk orang tua atau wali\n\n"
-              + "TOBA Premium menyediakan "
-              + "pengalaman bermain bebas iklan.\n\n"
-              + "Seluruh materi pembelajaran "
-              + "tetap tersedia secara gratis.\n\n"
-              + "Ini merupakan simulasi layanan Premium.";
+            ? "Premium Aktif\n\n"
+            + "Akun Anda sudah bebas iklan."
+            : "TOBA Premium\n\n"
+            + "Fitur bermain tanpa iklan.\n\n"
+            + "Pengajuan melalui admin oleh "
+            + "orang tua atau wali.\n\n"
+            + "Layanan demonstrasi.";
 
         CreateText(
             panel.transform,
             "Description",
             description,
             32f,
-            new Vector2(0.08f, 0.25f),
+            new Vector2(0.08f, 0.36f),
             new Vector2(0.92f, 0.78f),
             Color.white
         );
@@ -100,6 +99,29 @@ public static class PremiumPopup
                 onClose?.Invoke();
             }
         );
+        
+        if (!isPremium)
+        {
+            CreateButton(
+                panel.transform,
+                "RequestPremium",
+                "Ajukan Premium",
+                new Vector2(0.15f, 0.22f),
+                new Vector2(0.85f, 0.34f),
+                () =>
+                {
+                    GUIUtility.systemCopyBuffer =
+                        "SIMULASI PENGAJUAN TOBA PREMIUM\n" +
+                        "Player ID: " +
+                        PlayerPrefs.GetInt("PlayerID") +
+                        "\nPermintaan aktivasi bebas iklan.";
+
+                    Debug.Log(
+                        "Permintaan Premium simulasi disalin."
+                    );
+                }
+            );
+        }
 
         return overlay;
     }
