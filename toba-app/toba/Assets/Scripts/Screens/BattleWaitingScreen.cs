@@ -350,5 +350,5 @@ public class BattleWaitingScreen : BaseScreen
 internal class WSMessageData
 {
     public string type;
-    public string payload;
+    // Waiting screen only needs event type; payload is a JSON object.
 }

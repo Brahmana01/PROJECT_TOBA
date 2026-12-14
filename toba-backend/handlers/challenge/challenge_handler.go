@@ -24,6 +24,19 @@ func GetActiveChallenge(c *fiber.Ctx) error {
 	return c.Status(status).JSON(response)
 }
 
+func GetChallengeStatus(c *fiber.Ctx) error {
+	playerID, ok := authenticatedPlayerID(c)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": "Sesi pemain tidak valid"})
+	}
+
+	response, message, status := challenge.GetChallengeStatus(playerID)
+	if response == nil {
+		return c.Status(status).JSON(fiber.Map{"message": message})
+	}
+	return c.Status(status).JSON(response)
+}
+
 func SubmitChallenge(c *fiber.Ctx) error {
 	playerID, ok := authenticatedPlayerID(c)
 	if !ok {

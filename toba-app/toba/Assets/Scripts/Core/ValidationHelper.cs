@@ -19,7 +19,7 @@ public static class ValidationHelper
         pin = pin?.Trim() ?? "";
         if (pin.Length != 6) return (false, "PIN harus tepat 6 digit angka.");
         foreach (char c in pin)
-            if (!char.IsDigit(c))
+            if (c < '0' || c > '9')
                 return (false, "PIN hanya boleh berisi angka.");
         return (true, "");
     }
@@ -37,7 +37,8 @@ public static class ValidationHelper
     {
         username = username?.Trim() ?? "";
         if (username.Length < 3) return (false, "Username minimal 3 karakter.");
-        if (username.Length > 20) return (false, "Username maksimal 20 karakter.");
+        // Akun lama dapat mempunyai username lebih panjang. Username baru tetap <=20 di backend.
+        if (username.Length > 50) return (false, "Username maksimal 50 karakter.");
         if (username.Contains(" ")) return (false, "Username tidak boleh ada spasi.");
         return (true, "");
     }

@@ -127,6 +127,11 @@ public class ScreenManager : MonoBehaviour
 
     public void GoBack()
     {
+        if (currentScreen is CharacterSelectScreen select && select.IsChangingExisting)
+        {
+            if (canvasTransform != null) ChangeScreen(new ProfileScreen(canvasTransform));
+            return;
+        }
         if (_history.Count > 0)
         {
             System.Action action = _history.Pop();

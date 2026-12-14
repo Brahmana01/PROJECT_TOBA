@@ -59,6 +59,9 @@ export const adminGetFacts = (locId: number) =>
 export const adminCreateFact = (locId: number, fact: string) =>
   api.post(`/admin/locations/${locId}/facts`, { fact });
 
+export const adminUpdateFact = (id: number, fact: string) =>
+  api.put(`/admin/facts/${id}`, { fact });
+
 export const adminDeleteFact = (id: number) =>
   api.delete(`/admin/facts/${id}`);
 

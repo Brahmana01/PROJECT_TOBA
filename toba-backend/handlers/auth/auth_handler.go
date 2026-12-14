@@ -8,6 +8,7 @@ import (
 	mathrand "math/rand"
 	"strings"
 	"time"
+	"unicode"
 
 	"toba-backend/config"
 	"toba-backend/models"
@@ -15,6 +16,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ============================================================
@@ -32,13 +34,15 @@ func Register(c *fiber.Ctx) error {
 	if err := c.BodyParser(input); err != nil {
 		return c.Status(400).JSON(fiber.Map{"message": "Input tidak valid"})
 	}
-	if len(input.Pin) != 6 {
-		return c.Status(400).JSON(fiber.Map{"message": "PIN harus 6 digit"})
+	input.Name = strings.TrimSpace(input.Name)
+	input.DeviceID = strings.TrimSpace(input.DeviceID)
+	if !validRegistrationPIN(input.Pin) {
+		return c.Status(400).JSON(fiber.Map{"message": "PIN harus tepat 6 digit angka"})
 	}
-	if strings.TrimSpace(input.Name) == "" {
-		return c.Status(400).JSON(fiber.Map{"message": "Nama tidak boleh kosong"})
+	if !validRegistrationName(input.Name) {
+		return c.Status(400).JSON(fiber.Map{"message": "Nama harus 2-30 karakter, hanya huruf, spasi, atau titik"})
 	}
-	if input.CharacterID <= 0 {
+	if input.CharacterID != 1 && input.CharacterID != 2 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "Karakter tidak valid"})
 	}
 	var selectedCharacter models.Character
@@ -84,7 +88,7 @@ func Register(c *fiber.Ctx) error {
 		if userCode == "" {
 			return errors.New("kode pemain tidak tersedia")
 		}
-		cleanName := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(input.Name), " ", ""))
+		cleanName := usernamePrefix(input.Name)
 		username := ""
 		startSuffix := mathrand.Intn(9000)
 		for i := 0; i < 9000; i++ {
@@ -110,7 +114,7 @@ func Register(c *fiber.Ctx) error {
 			return err
 		}
 		var firstLocation models.Location
-		if err := tx.Where("level_order = 1 AND is_active = ?", true).First(&firstLocation).Error; err == nil {
+		if err := tx.Where("is_active = ? AND deleted_at IS NULL", true).Order("level_order ASC, id ASC").First(&firstLocation).Error; err == nil {
 			if err := tx.Create(&models.PlayerLocationProgress{PlayerID: player.ID, LocationID: firstLocation.ID, IsUnlocked: true}).Error; err != nil {
 				return err
 			}
@@ -127,7 +131,8 @@ func Register(c *fiber.Ctx) error {
 	return c.Status(201).JSON(fiber.Map{
 		"message": "Akun berhasil dibuat!", "id": player.ID, "user_code": player.UserCode,
 		"username": player.Username, "name": player.Name, "level": player.Level,
-		"stars": player.Stars, "token": token,
+		"stars": player.Stars, "xp": player.XP, "character_id": player.CharacterID,
+		"is_premium": player.IsPremium, "token": token,
 	})
 }
 
@@ -175,7 +180,7 @@ func Login(c *fiber.Ctx) error {
 	err := config.DB.Where("username = ?", input.Username).First(&player).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"message": "Username tidak ditemukan",
+			"message": "Username atau PIN salah",
 		})
 	}
 	if err != nil {
@@ -187,7 +192,7 @@ func Login(c *fiber.Ctx) error {
 	if err := bcrypt.CompareHashAndPassword([]byte(player.PinHash), []byte(input.Pin)); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"message": "PIN salah",
+				"message": "Username atau PIN salah",
 			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -220,8 +225,17 @@ func Login(c *fiber.Ctx) error {
 		})
 	}
 
+	// Lock dan baca ulang agar login tidak menimpa reward/karakter/Premium terkini.
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&player, player.ID).Error; err != nil {
+		tx.Rollback()
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal membaca akun"})
+	}
+	if !player.IsActive {
+		tx.Rollback()
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"message": "Akun tidak aktif"})
+	}
 	player.LastLogin = &now
-	if err := tx.Save(&player).Error; err != nil {
+	if err := tx.Model(&models.Player{}).Where("id = ?", player.ID).Update("last_login", now).Error; err != nil {
 		tx.Rollback()
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"message": "Gagal memperbarui waktu login",
@@ -264,6 +278,8 @@ func Login(c *fiber.Ctx) error {
 		"xp":         player.XP,
 		"stars":      player.Stars,
 		"title_name": title.TitleName,
+		"character_id": player.CharacterID,
+		"is_premium": player.IsPremium,
 		"token":      token,
 	})
 }
@@ -313,9 +329,12 @@ func AdminLogin(c *fiber.Ctx) error {
 // POST /api/logout
 // ============================================================
 func Logout(c *fiber.Ctx) error {
-	token := strings.TrimPrefix(c.Get("Authorization"), "Bearer ")
-	if token != "" {
-		config.DB.Model(&models.PlayerSession{}).Where("token = ?", token).Update("is_active", false)
+	parts := strings.Fields(c.Get("Authorization"))
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"message": "Sesi tidak valid"})
+	}
+	if err := config.DB.Model(&models.PlayerSession{}).Where("token = ?", parts[1]).Update("is_active", false).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal mengakhiri sesi. Coba lagi."})
 	}
 	return c.JSON(fiber.Map{"message": "Berhasil keluar"})
 }
@@ -327,4 +346,38 @@ func generateToken(playerID uint) string {
 	bytes := make([]byte, 24)
 	rand.Read(bytes)
 	return fmt.Sprintf("tok_%d_%s", playerID, hex.EncodeToString(bytes))
+}
+
+// New usernames fit the UI (16 characters + four-digit suffix).
+// Do not rename existing accounts.
+func usernamePrefix(name string) string {
+    var prefix []rune
+    for _, r := range strings.ToLower(name) {
+        if unicode.IsLetter(r) || r == '.' {
+            prefix = append(prefix, r)
+            if len(prefix) == 16 { break }
+        }
+    }
+    if len(prefix) == 0 { return "pemain" }
+    return string(prefix)
+}
+
+func validRegistrationName(name string) bool {
+    name = strings.TrimSpace(name)
+    chars := []rune(name)
+    if len(chars) < 2 || len(chars) > 30 { return false }
+    hasLetter := false
+    for _, r := range chars {
+        if unicode.IsLetter(r) && r <= 0xffff { hasLetter = true; continue }
+        if r != ' ' && r != '.' { return false }
+    }
+    return hasLetter
+}
+
+func validRegistrationPIN(pin string) bool {
+    if len(pin) != 6 { return false }
+    for _, r := range pin {
+        if r < '0' || r > '9' { return false }
+    }
+    return true
 }

@@ -65,7 +65,7 @@ public static class FloatingChallengeButton
         }
 
         api.GetRequest(
-            "/challenge/active?player_id=" + playerID,
+            "/challenge/status?player_id=" + playerID,
 
             response =>
             {
@@ -282,38 +282,37 @@ public static class FloatingChallengeButton
             return;
         }
 
-        ChallengeData selectedChallenge = _cachedChallenge;
-
-        // Screen challenge harus menjadi child dari SafeArea/root canvas,
-        // bukan child dari MainMenu screen yang akan dihancurkan.
-        Transform parent = manager.canvasTransform;
-
-        if (parent == null || parent == canvas)
-            parent = canvas.parent;
-
-        if (parent == null || parent == canvas)
+        APIManager api = APIManager.Instance;
+        if (api == null) return;
+        int requestId = ++_requestVersion;
+        string token = PlayerPrefs.GetString("UserToken");
+        _isOpening = true;
+        api.GetRequest("/challenge/active", response =>
         {
-            Debug.LogWarning(
-                "[FloatingChallenge] Parent screen tujuan tidak tersedia."
-            );
-
+            if (requestId != _requestVersion) return;
+            _isOpening = false;
+            if (!IsMainMenuActive(canvas) || token != PlayerPrefs.GetString("UserToken")) return;
+            ActiveChallengeResponse res = null;
+            try { res = JsonUtility.FromJson<ActiveChallengeResponse>(response); }
+            catch (System.Exception ex) { Debug.LogWarning(ex.Message); }
+            if (res == null || !res.has_challenge || res.is_completed ||
+                res.challenge == null || string.IsNullOrWhiteSpace(res.challenge.session_id))
+            {
+                NetworkManager.Instance?.ShowToast("Tantangan tidak tersedia. Coba lagi.", false);
+                CheckAndShow(canvas);
+                return;
+            }
+            Transform parent = manager.canvasTransform;
+            if (parent == null || parent == canvas) parent = canvas.parent;
+            if (parent == null || parent == canvas) return;
             Hide();
-            return;
-        }
-
-        _isOpening = true;
-
-        // Hapus tombol dan batalkan callback request yang masih tertunda.
-        Hide();
-
-        // Hide mereset flag; aktifkan kembali selama navigasi berlangsung.
-        _isOpening = true;
-
-        manager.ChangeScreen(
-            new ChallengeRouterScreen(parent, selectedChallenge)
-        );
-
-        _isOpening = false;
+            manager.ChangeScreen(new ChallengeRouterScreen(parent, res.challenge));
+        }, error =>
+        {
+            if (requestId != _requestVersion) return;
+            _isOpening = false;
+            if (IsMainMenuActive(canvas)) NetworkManager.Instance?.ShowToast(error, false);
+        });
     }
 
     // ============================================================

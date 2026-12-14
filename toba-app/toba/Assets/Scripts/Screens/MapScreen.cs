@@ -121,8 +121,9 @@ public class MapScreen : BaseScreen
 
         int playerID = PlayerPrefs.GetInt("PlayerID", 0);
 
-        APIManager.Instance.GetRequest(
+        APIManager.Instance.GetRequestWithCache(
             "/locations",
+            CacheManager.GetCachedLocations(),
             locationResponse =>
             {
                 if (screenObj == null)
@@ -271,7 +272,8 @@ public class MapScreen : BaseScreen
                     "Gagal memuat peta",
                     "Periksa koneksi internet."
                 );
-            }
+            },
+            CacheManager.CacheLocations
         );
     }
 

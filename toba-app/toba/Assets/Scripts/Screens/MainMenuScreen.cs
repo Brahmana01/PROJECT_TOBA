@@ -2151,10 +2151,8 @@ void UpdateCharacterVisuals()
                 // CHARACTER DARI BACKEND
                 // ====================================================
 
-                selectedCharacterID =
-                    res.character_id == 2
-                        ? 2
-                        : 1;
+                if (res.character_id == 1 || res.character_id == 2)
+                    selectedCharacterID = res.character_id;
 
                 PlayerPrefs.SetInt(
                     "SelectedCharacterID",

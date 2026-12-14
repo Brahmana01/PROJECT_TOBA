@@ -1698,8 +1698,11 @@ public class RegisterPinScreen : BaseScreen
     // LOGIC REGISTRASI ASLI
     // ============================================================
 
+    private bool isRegistering;
+
     void OnDaftarPressed()
     {
+        if (isRegistering) return;
         SoundManager.Instance.PlaySFX(
             "sfx_click"
         );
@@ -1762,6 +1765,7 @@ public class RegisterPinScreen : BaseScreen
                 device_id = deviceID
             };
 
+        isRegistering = true;
         Debug.Log("[REGISTER] OnDaftarPressed terpanggil. Mengirim POST /register.");
 
         APIManager.Instance.PostRequest(
@@ -1772,16 +1776,15 @@ public class RegisterPinScreen : BaseScreen
                 if (screenObj == null)
                     return;
 
-                AuthResponse res =
-                    JsonUtility.FromJson<AuthResponse>(
-                        response
-                    );
+                isRegistering = false;
+                AuthResponse res;
+                try { res = JsonUtility.FromJson<AuthResponse>(response); }
+                catch (System.Exception) { ShowStatus("Respons registrasi tidak valid."); return; }
 
                 if (
-                    res != null &&
-                    !string.IsNullOrEmpty(
-                        res.token
-                    )
+                    res != null && res.GetValidID() > 0 &&
+                    !string.IsNullOrEmpty(res.token) &&
+                    res.character_id == characterID
                 )
                 {
                     PlayerPrefs.SetString(
@@ -1800,9 +1803,9 @@ public class RegisterPinScreen : BaseScreen
                     );
 
                     // Simpan karakter yang dipilih sebelum masuk ke ringkasan.
-                    // Fallback ke Temp_CharID menjaga kompatibilitas dengan backend lama.
+                    // Gunakan karakter yang telah dikonfirmasi backend.
                     int savedCharacterID =
-                        res.GetValidCharacterID(characterID);
+                        res.character_id;
 
                     PlayerPrefs.SetInt(
                         "SelectedCharacterID",
@@ -1836,6 +1839,7 @@ public class RegisterPinScreen : BaseScreen
             },
             (err) =>
             {
+                isRegistering = false;
                 Debug.LogError("[REGISTER] Gagal POST /register: " + err);
 
                 ShowStatus(

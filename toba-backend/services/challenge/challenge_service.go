@@ -20,6 +20,14 @@ import (
 const ChallengeSessionDuration = 2 * time.Hour
 
 func GetActiveChallenge(playerID uint) (fiber.Map, string, int) {
+	return getActiveChallenge(playerID, true)
+}
+
+func GetChallengeStatus(playerID uint) (fiber.Map, string, int) {
+	return getActiveChallenge(playerID, false)
+}
+
+func getActiveChallenge(playerID uint, start bool) (fiber.Map, string, int) {
 	if playerID == 0 {
 		return nil, "Sesi pemain tidak valid", fiber.StatusUnauthorized
 	}
@@ -93,6 +101,11 @@ func GetActiveChallenge(playerID uint) (fiber.Map, string, int) {
 		if buildErr != nil {
 			businessStatus = fiber.StatusUnprocessableEntity
 			businessMessage = "Konten tantangan belum valid: " + buildErr.Error()
+			return nil
+		}
+
+		if !start {
+			response = fiber.Map{"has_challenge": true, "is_completed": false, "challenge": challengeMetadata(active, "", "")}
 			return nil
 		}
 

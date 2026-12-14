@@ -1786,57 +1786,27 @@ public class LoginScreen : BaseScreen
                 if (screenObj == null)
                     return;
 
-                AuthResponse res =
-                    JsonUtility.FromJson<AuthResponse>(
-                        response
-                    );
+                AuthResponse res;
+                try { res = JsonUtility.FromJson<AuthResponse>(response); }
+                catch (System.Exception) { ShowStatus("Respons login tidak valid."); SetButtonInteractable(true); return; }
 
                 if (
-                    res != null &&
-                    !string.IsNullOrEmpty(
-                        res.token
-                    )
+                    res != null && res.GetValidID() > 0 &&
+                    !string.IsNullOrEmpty(res.token)
                 )
                 {
-                    PlayerPrefs.SetString(
-                        "UserToken",
-                        res.token
-                    );
+                    int character = res.character_id;
+                    if (character != 1 && character != 2 && res.data != null)
+                        character = res.data.character_id;
+                    if (character != 1 && character != 2)
+                    {
+                        ShowStatus("Data karakter akun tidak valid. Periksa versi backend.");
+                        SetButtonInteractable(true);
+                        return;
+                    }
+                    CompleteLogin(res, character, res.level);
+                    return;
 
-                    PlayerPrefs.SetString(
-                        "SavedUsername",
-                        res.GetValidUsername()
-                    );
-
-                    PlayerPrefs.SetInt(
-                        "PlayerID",
-                        res.GetValidID()
-                    );
-
-                    // Karakter akun dibaca dari response backend.
-                    PlayerPrefs.SetInt(
-                        "SelectedCharacterID",
-                        res.GetValidCharacterID(1)
-                    );
-
-                    PlayerPrefs.SetInt(
-                        "PlayerLevel",
-                        res.level
-                    );
-
-                    PlayerPrefs.Save();
-
-                    FirebaseManager.Instance?.SendTokenToBackend(res.GetValidID());
-
-                    SoundManager.Instance.PlaySFX(
-                        "sfx_win"
-                    );
-
-                    ScreenManager.Instance.ChangeScreen(
-                        new MainMenuScreen(
-                            container
-                        )
-                    );
                 }
                 else
                 {
@@ -1916,6 +1886,21 @@ public class LoginScreen : BaseScreen
     // ============================================================
     // STATUS
     // ============================================================
+
+    private void CompleteLogin(AuthResponse response, int character, int level)
+    {
+        if (!IsCurrent) return;
+        PlayerSessionState.ClearLocal();
+        PlayerPrefs.SetString("UserToken", response.token);
+        PlayerPrefs.SetString("SavedUsername", response.GetValidUsername());
+        PlayerPrefs.SetInt("PlayerID", response.GetValidID());
+        PlayerPrefs.SetInt("SelectedCharacterID", character);
+        PlayerPrefs.SetInt("PlayerLevel", Mathf.Max(1, level));
+        PlayerPrefs.Save();
+        FirebaseManager.Instance?.SendTokenToBackend(response.GetValidID());
+        SoundManager.Instance?.PlaySFX("sfx_win");
+        ScreenManager.Instance.ChangeScreen(new MainMenuScreen(container));
+    }
 
     void ShowStatus(
         string msg,

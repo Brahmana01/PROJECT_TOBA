@@ -46,13 +46,15 @@ func IsLocationUnlocked(db *gorm.DB, playerID uint, locationID uint) (bool, erro
 	}
 
 	var location models.Location
-	if err := db.First(&location, locationID).Error; err != nil {
+	if err := db.Where("id = ? AND is_active = ? AND deleted_at IS NULL", locationID, true).First(&location).Error; err != nil {
 		return false, err
 	}
 
-	if location.LevelOrder == 1 {
-		return true, nil
-	}
+	var first models.Location
+    if err := db.Where("is_active = ? AND deleted_at IS NULL", true).Order("level_order ASC, id ASC").First(&first).Error; err != nil {
+        return false, err
+    }
+    if first.ID == locationID { return true, nil }
 
 	var progress models.PlayerLocationProgress
 	err := db.Where(

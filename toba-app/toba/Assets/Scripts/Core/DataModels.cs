@@ -344,6 +344,9 @@ public class BattleRoomStatusResponse
     public string guest_name;
     public int host_score;
     public int guest_score;
+    public bool is_bot;
+    public string bot_name;
+    public int bot_level;
     public List<BattleQuestionData> questions;
 }
 

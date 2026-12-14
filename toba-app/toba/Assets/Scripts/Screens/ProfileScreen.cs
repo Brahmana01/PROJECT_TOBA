@@ -274,8 +274,11 @@ public class ProfileScreen : BaseScreen
         portraitRect.offsetMax = new Vector2(-5f, -5f);
 
         Image portraitImage = portraitObj.GetComponent<Image>();
-        portraitImage.sprite = GetProfilePortraitSprite();
-        portraitImage.color = TOBATheme.CardBG;
+        Sprite characterPortrait = profileData != null && profileData.character_id == 2
+            ? LoadSpriteAny("char_butet")
+            : profileData != null && profileData.character_id == 1 ? LoadSpriteAny("char_ucok") : null;
+        portraitImage.sprite = characterPortrait ?? GetProfilePortraitSprite();
+        portraitImage.color = characterPortrait != null ? Color.white : TOBATheme.CardBG;
         portraitImage.type = Image.Type.Simple;
         portraitImage.preserveAspect = true;
         portraitImage.raycastTarget = false;
@@ -364,12 +367,12 @@ public class ProfileScreen : BaseScreen
         GameObject btnGanti = UIBuilder.CreateButton(
             buttonGroup.transform, "BtnGantiKarakter", "GANTI KARAKTER",
             new Vector2(900, 120), TOBATheme.WoodMedium, () => {
-                int level = PlayerPrefs.GetInt("PlayerLevel", 1);
+                int level = profileData != null ? profileData.level : 0;
 
                 if (level >= 5)
                 {
                     SoundManager.Instance.PlaySFX("sfx_click");
-                    ScreenManager.Instance.ChangeScreen(new CharacterSelectScreen(container));
+                    ScreenManager.Instance.ChangeScreen(new CharacterSelectScreen(container, true));
                 }
                 else
                 {
@@ -395,16 +398,7 @@ public class ProfileScreen : BaseScreen
                     () => {
                         SoundManager.Instance?.PlaySFX("sfx_click");
 
-                        APIManager.Instance.PostRequest("/logout", "{}", (r) => { }, (e) => { });
-
-                        PlayerPrefs.DeleteKey("UserToken");
-                        PlayerPrefs.DeleteKey("SavedUsername");
-                        PlayerPrefs.DeleteKey("PlayerID");
-                        PlayerPrefs.DeleteKey("PlayerLevel");
-                        PlayerPrefs.DeleteKey("SelectedCharacterID");
-                        PlayerPrefs.Save();
-
-                        ScreenManager.Instance.ChangeScreen(new WelcomeScreen(container));
+                        LogoutCurrentAccount();
                     },
                     "Batal"
                 );
@@ -663,29 +657,34 @@ public class ProfileScreen : BaseScreen
 
     void CheckNewAchievements()
     {
-        int playerID = PlayerPrefs.GetInt("PlayerID");
+        if (!IsCurrent) return;
+        AchievementPopup.ShowPending(screenObj.transform, () =>
+        {
+            if (IsCurrent) ScreenManager.Instance.ChangeScreen(new ProfileScreen(container));
+        });
+    }
 
-        APIManager.Instance.GetRequest(
-            "/check-achievements/" + playerID,
-            (response) => {
-                if (screenObj == null) return;
+    private bool loggingOut;
 
-                NewAchievementResponse res = JsonUtility.FromJson<NewAchievementResponse>(response);
-
-                if (res != null &&
-                    res.count > 0 &&
-                    res.newly_unlocked != null &&
-                    res.newly_unlocked.Count > 0 &&
-                    res.newly_unlocked[0] != null)
-                {
-                    AchievementPopup.Show(
-                        screenObj.transform,
-                        res.newly_unlocked[0]
-                    );
-                }
-            },
-            (err) => { }
-        );
+    private void LogoutCurrentAccount()
+    {
+        if (loggingOut || APIManager.Instance == null) return;
+        loggingOut = true;
+        string token = PlayerPrefs.GetString("UserToken", "");
+        APIManager.Instance.PostRequest("/logout", "{}", response =>
+        {
+            loggingOut = false;
+            if (token != PlayerPrefs.GetString("UserToken", "")) return;
+            PlayerSessionState.ClearLocal();
+            APIManager.Instance?.DisconnectBattleWS();
+            if (IsCurrent) ScreenManager.Instance.ChangeScreen(new WelcomeScreen(container));
+            else if (ScreenManager.Instance != null && ScreenManager.Instance.canvasTransform != null)
+                ScreenManager.Instance.ChangeScreen(new WelcomeScreen(ScreenManager.Instance.canvasTransform));
+        }, error =>
+        {
+            loggingOut = false;
+            if (IsCurrent) NetworkManager.Instance?.ShowToast(error, true);
+        });
     }
 
     void ShowLogoutConfirm()
@@ -720,13 +719,8 @@ public class ProfileScreen : BaseScreen
         GameObject btnYa = UIBuilder.CreateButton(
             confirmCard.transform, "BtnYa", "YA, KELUAR",
             new Vector2(320, 110), TOBATheme.Error, () => {
-                PlayerPrefs.DeleteKey("UserToken");
-                PlayerPrefs.DeleteKey("SavedUsername");
-                PlayerPrefs.DeleteKey("PlayerID");
-                PlayerPrefs.DeleteKey("PlayerLevel");
-                PlayerPrefs.Save();
-
-                ScreenManager.Instance.ChangeScreen(new WelcomeScreen(container));
+                Object.Destroy(overlay);
+                LogoutCurrentAccount();
             }
         );
 

@@ -2,17 +2,50 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections;
+using System;
 
 public static class AchievementPopup
 {
-    public static void Show(Transform parent, AchievementData achievement)
+    // Fetch durable unclaimed rewards, not just newly-unlocked records.
+    public static void ShowPending(Transform parent, Action onClaimed = null)
     {
-        if (ScreenManager.Instance != null)
-            ScreenManager.Instance.StartCoroutine(ShowCoroutine(parent, achievement));
+        if (parent == null || APIManager.Instance == null) return;
+        int playerId = PlayerPrefs.GetInt("PlayerID", 0);
+        string token = PlayerPrefs.GetString("UserToken", "");
+        if (playerId <= 0 || string.IsNullOrEmpty(token)) return;
+        Action fetch = () =>
+        {
+            if (parent == null || token != PlayerPrefs.GetString("UserToken", "")) return;
+            APIManager.Instance.GetRequest("/player/" + playerId + "/achievements", response =>
+            {
+                if (parent == null || token != PlayerPrefs.GetString("UserToken", "") ||
+                    parent.Find("AchievementOverlay") != null) return;
+                AchievementResponse rows = null;
+                try { rows = JsonUtility.FromJson<AchievementResponse>(response); }
+                catch (Exception) { }
+                if (rows?.achievements == null) return;
+                foreach (PlayerAchievementData entry in rows.achievements)
+                {
+                    if (entry == null || entry.claimed || entry.achievement == null) continue;
+                    Show(parent, entry.achievement, onClaimed ?? (() => ShowPending(parent)));
+                    break;
+                }
+            }, error => Debug.LogWarning("[Achievement] " + error));
+        };
+        APIManager.Instance.GetRequest("/check-achievements/" + playerId, _ => fetch(),
+            error => fetch());
     }
 
-    static IEnumerator ShowCoroutine(Transform parent, AchievementData achievement)
+    public static void Show(Transform parent, AchievementData achievement, Action onClaimed = null)
     {
+        if (parent == null || achievement == null || parent.Find("AchievementOverlay") != null) return;
+        if (ScreenManager.Instance != null)
+            ScreenManager.Instance.StartCoroutine(ShowCoroutine(parent, achievement, onClaimed));
+    }
+
+    static IEnumerator ShowCoroutine(Transform parent, AchievementData achievement, Action onClaimed)
+    {
+        if (parent == null) yield break;
         // Overlay gelap
         GameObject overlay = new GameObject("AchievementOverlay");
         overlay.transform.SetParent(parent, false);
@@ -70,35 +103,77 @@ public static class AchievementPopup
                 new Vector2(800, 55), new Vector2(0, -165f));
         }
 
-        // Tombol klaim
+        // Tombol klaim tetap aktif jika request gagal.
+        Button claimButton = null;
+        Button laterButton = null;
+        string token = PlayerPrefs.GetString("UserToken", "");
         GameObject btnKlaim = UIBuilder.CreateButton(card.transform,
             "BtnKlaim", "KLAIM REWARD",
-            new Vector2(600, 120), TOBATheme.BtnPrimary, () => {
-                ClaimAndClose(overlay, achievement);
+            new Vector2(520, 100), TOBATheme.BtnPrimary, () => {
+                if (claimButton == null || !claimButton.interactable ||
+                    token != PlayerPrefs.GetString("UserToken", "")) return;
+                claimButton.interactable = false;
+                if (laterButton != null) laterButton.interactable = false;
+                ClaimAndClose(overlay, achievement, token, () =>
+                {
+                    if (claimButton != null) claimButton.interactable = true;
+                    if (laterButton != null) laterButton.interactable = true;
+                }, onClaimed);
             });
-        btnKlaim.GetComponent<RectTransform>().anchorMin =
-            btnKlaim.GetComponent<RectTransform>().anchorMax = new Vector2(0.5f, 0.5f);
-        btnKlaim.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -250f);
+        claimButton = btnKlaim.GetComponent<Button>();
+        btnKlaim.GetComponent<RectTransform>().anchoredPosition = new Vector2(-115, -250f);
+        GameObject later = UIBuilder.CreateButton(card.transform,
+            "BtnKlaimNanti", "NANTI", new Vector2(190, 100), TOBATheme.BtnSecondary,
+            () => UnityEngine.Object.Destroy(overlay));
+        laterButton = later.GetComponent<Button>();
+        later.GetComponent<RectTransform>().anchoredPosition = new Vector2(255, -250f);
 
         // Animasi masuk
         yield return UIBuilder.AnimateScaleIn(card.transform, 0.3f);
     }
 
-    static void ClaimAndClose(GameObject overlay, AchievementData achievement)
+    static void ClaimAndClose(GameObject overlay, AchievementData achievement, string token,
+        Action onFailure, Action onClaimed)
     {
         int playerID = PlayerPrefs.GetInt("PlayerID");
-
         ClaimAchievementRequest req = new ClaimAchievementRequest
         {
-            player_id      = playerID,
-            achievement_id = achievement.id
+            player_id = playerID, achievement_id = achievement.id
         };
+        if (APIManager.Instance == null) { onFailure?.Invoke(); return; }
 
         APIManager.Instance.PostRequest("/player/achievement/claim",
-            JsonUtility.ToJson(req), (response) => {
-                if (overlay != null) Object.Destroy(overlay);
-            }, (err) => {
-                if (overlay != null) Object.Destroy(overlay);
+            JsonUtility.ToJson(req), response =>
+            {
+                if (token != PlayerPrefs.GetString("UserToken", "")) return;
+                ClaimAchievementResponse result = null;
+                try { result = JsonUtility.FromJson<ClaimAchievementResponse>(response); }
+                catch (Exception) { }
+                if (result == null || result.level <= 0)
+                {
+                    NetworkManager.Instance?.ShowToast("Respons klaim belum terverifikasi. Coba lagi.", true);
+                    onFailure?.Invoke();
+                    return;
+                }
+                int previous = PlayerPrefs.GetInt("PlayerLevel", 1);
+                if (result.level > previous) LevelUpPopup.QueueForHome(result.level, "");
+                PlayerPrefs.SetInt("PlayerLevel", result.level);
+                PlayerPrefs.Save();
+                if (overlay != null) UnityEngine.Object.Destroy(overlay);
+                NetworkManager.Instance?.ShowToast(result.message ?? "Reward berhasil diklaim.", false);
+                if (ScreenManager.Instance != null)
+                    ScreenManager.Instance.StartCoroutine(AfterClose(onClaimed));
+            }, error =>
+            {
+                if (token != PlayerPrefs.GetString("UserToken", "")) return;
+                NetworkManager.Instance?.ShowToast(error, true);
+                onFailure?.Invoke();
             });
+    }
+
+    static IEnumerator AfterClose(Action callback)
+    {
+        yield return null;
+        callback?.Invoke();
     }
 }

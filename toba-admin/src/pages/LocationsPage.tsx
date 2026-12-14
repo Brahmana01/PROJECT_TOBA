@@ -21,6 +21,7 @@ import {
   adminGetFacts,
   adminCreateFact,
   adminDeleteFact,
+  adminUpdateFact,
   adminGetLocQuestions,
   adminCreateLocQuestion,
   adminUpdateLocQuestion,
@@ -117,7 +118,7 @@ const LocationModal: React.FC<LocationModalProps> = ({
     reward_xp: loc?.reward_xp ?? 100,
     reward_stars: loc?.reward_stars ?? 3,
     level_order: loc?.level_order ?? nextLevelOrder,
-    is_active: loc?.is_active ?? true,
+    is_active: loc?.is_active ?? false,
   });
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -542,6 +543,8 @@ const LocationsPage: React.FC = () => {
   const [facts, setFacts] = useState<LocationFact[]>([]);
   const [questions, setQuestions] = useState<LocationQuestion[]>([]);
   const [newFact, setNewFact] = useState('');
+  const [editingFactID, setEditingFactID] = useState<number | null>(null);
+  const [editedFact, setEditedFact] = useState('');
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [editQuestion, setEditQuestion] = useState<LocationQuestion | null>(null);
   const [subLoading, setSubLoading] = useState(false);
@@ -590,6 +593,9 @@ const LocationsPage: React.FC = () => {
   ) + 1;
 
   const openExpand = async (location: Location) => {
+    if (mutationPending || subLoading) return;
+    setEditingFactID(null);
+    setEditedFact('');
     if (expandedLocationID === location.id) {
       setExpandedLocationID(null);
       setActiveLocation(null);
@@ -640,6 +646,21 @@ const LocationsPage: React.FC = () => {
       setFacts(response.data || []);
     } catch (error) {
       setPageError(getApiError(error, 'Gagal menambahkan fakta budaya.'));
+    } finally { setMutationPending(false); }
+  };
+
+  const handleUpdateFact = async (factID: number, locationID: number) => {
+    if (!editedFact.trim() || mutationPending) return;
+    setMutationPending(true); setPageError(''); setNotice('');
+    try {
+      await adminUpdateFact(factID, editedFact.trim());
+      setFacts(current => current.map(f => f.id === factID ? { ...f, fact: editedFact.trim() } : f));
+      setEditingFactID(null);
+      setNotice('Fakta berhasil diperbarui.');
+      const response = await adminGetFacts(locationID);
+      setFacts(response.data || []);
+    } catch (error) {
+      setPageError(getApiError(error, 'Gagal memperbarui fakta budaya.'));
     } finally { setMutationPending(false); }
   };
 
@@ -830,7 +851,23 @@ const LocationsPage: React.FC = () => {
                         padding: '6px 10px',
                         borderRadius: 6,
                       }}>
-                        <span style={{ flex: 1, fontSize: '0.78rem', lineHeight: 1.5 }}>{fact.fact}</span>
+                        {editingFactID === fact.id ? (
+                          <>
+                            <input aria-label="Edit fakta budaya" style={{ ...styles.input, flex: 1 }} value={editedFact}
+                              onChange={event => setEditedFact(event.target.value)}
+                              onKeyDown={event => { if (event.key === 'Enter') void handleUpdateFact(fact.id, location.id); }} />
+                            <button title="Simpan fakta" disabled={mutationPending || !editedFact.trim()}
+                              style={styles.btnIcon} onClick={() => void handleUpdateFact(fact.id, location.id)}><Check size={14} /></button>
+                            <button title="Batal edit fakta" disabled={mutationPending}
+                              style={styles.btnIcon} onClick={() => setEditingFactID(null)}><X size={14} /></button>
+                          </>
+                        ) : (
+                          <>
+                            <span style={{ flex: 1, fontSize: '0.78rem', lineHeight: 1.5 }}>{fact.fact}</span>
+                            <button title="Edit fakta" disabled={mutationPending} style={styles.btnIcon}
+                              onClick={() => { setEditingFactID(fact.id); setEditedFact(fact.fact); }}><Edit2 size={14} /></button>
+                          </>
+                        )}
                         <button
                           disabled={mutationPending} onClick={() => void handleDeleteFact(fact.id, location.id)}
                           style={{ background: 'none', border: 'none', color: '#F44336', cursor: 'pointer', padding: 2, flexShrink: 0 }}
@@ -937,6 +974,7 @@ const LocationsPage: React.FC = () => {
           onClose={() => setShowLocationModal(false)}
           onSave={async () => {
             setShowLocationModal(false);
+            if (!editLocation) setShowInactiveLocations(true);
             setEditLocation(null);
             setNotice('Lokasi berhasil disimpan.');
             await fetchLocations();

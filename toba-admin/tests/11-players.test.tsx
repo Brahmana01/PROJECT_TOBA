@@ -7,4 +7,4 @@ import * as api from '../src/services/api';
 import Page from '../src/pages/PlayersPage';
 const mount=()=>render(<MemoryRouter><Page/></MemoryRouter>);
 it('Meminta data melalui getAllPlayers',async()=>{mount();await waitFor(()=>expect(api.getAllPlayers).toHaveBeenCalled())});
-it('Menampilkan input pencarian pemain',async()=>{mount();expect(await screen.findByPlaceholderText('Cari nama atau username...')).toBeInTheDocument()});
+it('Menampilkan input pencarian pemain',async()=>{mount();expect(await screen.findByPlaceholderText('Cari nama, username, kode atau ID...')).toBeInTheDocument()});

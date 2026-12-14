@@ -860,6 +860,7 @@ public class TriviaResultScreen : BaseScreen
                 PlayerPrefs.Save();
 
                 DestroyLoadingText();
+                if (IsCurrent) AchievementPopup.ShowPending(screenObj.transform);
 
             },
             error =>

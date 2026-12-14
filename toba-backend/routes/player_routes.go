@@ -13,6 +13,7 @@ func RegisterPlayerRoutes(authGroup fiber.Router) {
 	authGroup.Post("/logout", auth.Logout)
 
 	authGroup.Get("/profile/:id", player.GetProfile)
+	authGroup.Post("/player/character", player.UpdateCharacter)
 
 	authGroup.Get(
 		"/player/:id/progress",

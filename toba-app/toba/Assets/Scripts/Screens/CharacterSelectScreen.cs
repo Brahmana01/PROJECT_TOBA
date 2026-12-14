@@ -9,9 +9,14 @@ public class CharacterSelectScreen : BaseScreen
     private static Sprite generatedPatternSprite;
     private static Sprite generatedSweepSprite;
 
-    public CharacterSelectScreen(Transform parent)
+    private readonly bool changeExisting;
+    private bool updatingCharacter;
+    public bool IsChangingExisting => changeExisting;
+
+    public CharacterSelectScreen(Transform parent, bool changeExisting = false)
         : base(parent, "CharSelect")
     {
+        this.changeExisting = changeExisting;
     }
 
 
@@ -206,6 +211,18 @@ public class CharacterSelectScreen : BaseScreen
         // ============================================================
 
         CreateBottomLeaves();
+        if (changeExisting)
+        {
+            GameObject back = UIBuilder.CreateButton(screenObj.transform, "BackButton",
+                "KEMBALI", new Vector2(280, 85), TOBATheme.BtnSecondary, () =>
+                {
+                    if (!updatingCharacter)
+                        ScreenManager.Instance.ChangeScreen(new ProfileScreen(container));
+                });
+            RectTransform rect = back.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.05f);
+            rect.anchoredPosition = Vector2.zero;
+        }
 
 
         // ============================================================
@@ -838,6 +855,12 @@ public class CharacterSelectScreen : BaseScreen
                     "sfx_click"
                 );
 
+                if (changeExisting)
+                {
+                    ChangeCharacter(id);
+                    return;
+                }
+
                 PlayerPrefs.SetInt(
                     "Temp_CharID",
                     id
@@ -867,6 +890,44 @@ public class CharacterSelectScreen : BaseScreen
     // ============================================================
     // BOTTOM LEAVES
     // ============================================================
+
+    [System.Serializable]
+    private class CharacterUpdatePayload
+    {
+        public int character_id;
+    }
+
+    private void ChangeCharacter(int id)
+    {
+        if (updatingCharacter || APIManager.Instance == null || !IsCurrent)
+            return;
+
+        updatingCharacter = true;
+        string token = PlayerPrefs.GetString("UserToken", "");
+        APIManager.Instance.PostRequest("/player/character",
+            JsonUtility.ToJson(new CharacterUpdatePayload { character_id = id }),
+            response =>
+            {
+                updatingCharacter = false;
+                if (!IsCurrent || token != PlayerPrefs.GetString("UserToken", "")) return;
+                CharacterUpdatePayload result = null;
+                try { result = JsonUtility.FromJson<CharacterUpdatePayload>(response); }
+                catch (System.Exception) { }
+                if (result == null || result.character_id != id)
+                {
+                    NetworkManager.Instance?.ShowToast("Gagal memverifikasi karakter. Coba lagi.", true);
+                    return;
+                }
+                PlayerPrefs.SetInt("SelectedCharacterID", result.character_id);
+                PlayerPrefs.Save();
+                ScreenManager.Instance.ChangeScreen(new ProfileScreen(container));
+            },
+            error =>
+            {
+                updatingCharacter = false;
+                if (IsCurrent) NetworkManager.Instance?.ShowToast(error, true);
+            });
+    }
 
     void CreateBottomLeaves()
     {

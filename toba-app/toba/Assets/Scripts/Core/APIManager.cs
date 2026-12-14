@@ -18,6 +18,9 @@ public class APIManager : MonoBehaviour
 
     // WebSocket Battle
     private WebSocket battleSocket;
+    private Action<string> battleMessageHandler;
+
+    public void SetBattleMessageHandler(Action<string> handler) { battleMessageHandler = handler; }
     private bool wsConnected;
     private int wsConnectionVersion;
 
@@ -249,81 +252,49 @@ public class APIManager : MonoBehaviour
         string endpoint,
         string cachedData,
         Action<string> onSuccess,
-        Action<string> onError)
+        Action<string> onError,
+        Action<string> saveFresh = null)
     {
         string url;
         string error;
-
         if (!TryBuildApiUrl(endpoint, out url, out error))
         {
-            if (!string.IsNullOrEmpty(cachedData))
-            {
-                onSuccess?.Invoke(cachedData);
-                return;
-            }
-
             onError?.Invoke(error);
             return;
         }
-
-        if (!CanStartRequest(onError))
-            return;
-
-        StartCoroutine(SendGetWithCache(
-            url,
-            cachedData,
-            onSuccess,
-            onError
-        ));
+        if (!CanStartRequest(onError)) return;
+        StartCoroutine(SendGetWithCache(url, cachedData, onSuccess, onError, saveFresh));
     }
 
     private IEnumerator SendGetWithCache(
         string url,
         string cachedData,
         Action<string> onSuccess,
-        Action<string> onError)
+        Action<string> onError,
+        Action<string> saveFresh)
     {
         bool succeeded = false;
+        bool canUseCache = false;
         string responseData = null;
         string failureMessage = null;
-
-        yield return StartCoroutine(SendGet(
-            url,
-            response =>
-            {
-                succeeded = true;
-                responseData = response;
-            },
-            error =>
-            {
-                failureMessage = error;
-            }
-        ));
-
+        yield return StartCoroutine(SendGet(url,
+            response => { succeeded = true; responseData = response; },
+            error => { failureMessage = error; },
+            (result, status) => { canUseCache = result == UnityWebRequest.Result.ConnectionError || status >= 500; }));
         if (succeeded)
         {
+            saveFresh?.Invoke(responseData);
             onSuccess?.Invoke(responseData);
             yield break;
         }
-
-        if (!string.IsNullOrEmpty(cachedData))
+        if (canUseCache && !string.IsNullOrEmpty(cachedData))
         {
-            Debug.LogWarning("[API] Server tidak tersedia. Menggunakan data cache.");
-
-            NetworkManager.Instance?.ShowToast(
-                "Mode offline: menampilkan data terakhir tersimpan.",
-                false
-            );
-
+            NetworkManager.Instance?.ShowToast("Menampilkan data terakhir tersimpan.", false);
             onSuccess?.Invoke(cachedData);
             yield break;
         }
-
-        onError?.Invoke(
-            string.IsNullOrEmpty(failureMessage)
-                ? "Data tidak dapat dimuat. Periksa koneksi internet."
-                : failureMessage
-        );
+        onError?.Invoke(string.IsNullOrEmpty(failureMessage)
+            ? "Data tidak dapat dimuat. Periksa koneksi internet." : failureMessage);
     }
 
     // ============================================================
@@ -422,7 +393,8 @@ public class APIManager : MonoBehaviour
     private IEnumerator SendGet(
         string url,
         Action<string> onSuccess,
-        Action<string> onError)
+        Action<string> onError,
+        Action<UnityWebRequest.Result, long> failureStatus = null)
     {
         UnityWebRequest request = null;
         string setupError = null;
@@ -470,6 +442,7 @@ public class APIManager : MonoBehaviour
                 yield break;
             }
 
+            string requestToken = PlayerPrefs.GetString("UserToken", string.Empty);
             yield return operation;
 
             if (request.result == UnityWebRequest.Result.Success)
@@ -482,17 +455,23 @@ public class APIManager : MonoBehaviour
                 yield break;
             }
 
+            failureStatus?.Invoke(request.result, request.responseCode);
             LogRequestFailure("GET", request);
             string responseBody = request.downloadHandler != null
                 ? request.downloadHandler.text
                 : string.Empty;
 
-            onError?.Invoke(GetFriendlyError(
-                request.result,
-                request.responseCode,
-                request.error,
-                responseBody
-            ));
+            try
+            {
+                onError?.Invoke(GetFriendlyError(
+                    request.result, request.responseCode, request.error, responseBody
+                ));
+            }
+            finally
+            {
+                if (request.responseCode == 401)
+                    HandleInvalidSession(url, requestToken);
+            }
         }
     }
 
@@ -585,6 +564,7 @@ public class APIManager : MonoBehaviour
                 yield break;
             }
 
+            string requestToken = PlayerPrefs.GetString("UserToken", string.Empty);
             yield return operation;
 
             if (request.result == UnityWebRequest.Result.Success)
@@ -602,18 +582,45 @@ public class APIManager : MonoBehaviour
                 ? request.downloadHandler.text
                 : string.Empty;
 
-            onError?.Invoke(GetFriendlyError(
-                request.result,
-                request.responseCode,
-                request.error,
-                responseBody
-            ));
+            try
+            {
+                onError?.Invoke(GetFriendlyError(
+                    request.result, request.responseCode, request.error, responseBody
+                ));
+            }
+            finally
+            {
+                if (request.responseCode == 401)
+                    HandleInvalidSession(url, requestToken);
+            }
         }
     }
 
     // ============================================================
     // REQUEST CONFIGURATION AND ERROR HANDLING
     // ============================================================
+
+    private void HandleInvalidSession(string url, string requestToken)
+    {
+        if (string.IsNullOrWhiteSpace(requestToken) ||
+            requestToken != PlayerPrefs.GetString("UserToken", string.Empty))
+            return;
+
+        if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri))
+        {
+            string path = uri.AbsolutePath.TrimEnd('/');
+            if (path.EndsWith("/login", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith("/register", StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+
+        PlayerSessionState.ClearLocal();
+        DisconnectBattleWS();
+        var manager = ScreenManager.Instance;
+        if (manager != null && manager.canvasTransform != null)
+            manager.ChangeScreen(new WelcomeScreen(manager.canvasTransform));
+        NetworkManager.Instance?.ShowToast("Sesi tidak valid. Silakan login kembali.", true);
+    }
 
     private bool TryPrepareRequest(
         UnityWebRequest request,
@@ -755,8 +762,10 @@ public class APIManager : MonoBehaviour
         if (battleSocket != null)
         {
             wsConnected = false;
-            await battleSocket.Close();
+            WebSocket previous = battleSocket;
             battleSocket = null;
+            try { await previous.Close(); }
+            catch (Exception ex) { Debug.LogWarning("[WS] " + ex.Message); }
         }
 
         string token = PlayerPrefs.GetString("UserToken", "");
@@ -783,28 +792,33 @@ public class APIManager : MonoBehaviour
             { "Authorization", "Bearer " + token }
         };
 
-        battleSocket = new WebSocket(url, headers);
+        battleMessageHandler = onMessage;
+        WebSocket socket = new WebSocket(url, headers);
+        battleSocket = socket;
 
-        battleSocket.OnOpen += () =>
+        socket.OnOpen += () =>
         {
+            if (battleSocket != socket) return;
             wsConnected = true;
             Debug.Log("[WS] Connected: " + url);
             onConnected?.Invoke();
         };
 
-        battleSocket.OnMessage += bytes =>
+        socket.OnMessage += bytes =>
         {
+            if (battleSocket != socket) return;
             string msg = System.Text.Encoding.UTF8.GetString(bytes);
-            onMessage?.Invoke(msg);
+            InvokeMessage(battleMessageHandler, msg);
         };
 
-        battleSocket.OnError += err =>
+        socket.OnError += err =>
         {
             Debug.LogWarning("[WS] Error: " + err);
         };
 
-        battleSocket.OnClose += code =>
+        socket.OnClose += code =>
         {
+            if (battleSocket != socket) return;
             wsConnected = false;
             Debug.Log("[WS] Closed. Code: " + code);
             onDisconnected?.Invoke();
@@ -812,10 +826,11 @@ public class APIManager : MonoBehaviour
 
         try
         {
-            await battleSocket.Connect();
+            await socket.Connect();
         }
         catch (System.Exception ex)
         {
+            if (battleSocket != socket) return;
             wsConnected = false;
             Debug.LogError("[WS] Connection failed: " + ex.Message);
             onDisconnected?.Invoke();
@@ -845,6 +860,7 @@ public class APIManager : MonoBehaviour
 
     public async void DisconnectBattleWS()
     {
+        battleMessageHandler = null;
         WebSocket socket = battleSocket;
 
         if (socket == null)

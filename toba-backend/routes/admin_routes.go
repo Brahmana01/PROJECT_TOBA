@@ -29,6 +29,7 @@ func RegisterAdminRoutes(adminAuth fiber.Router) {
 
 	adminAuth.Get("/locations/:id/facts", admin.AdminGetLocationFacts)
 	adminAuth.Post("/locations/:id/facts", admin.AdminCreateLocationFact)
+	adminAuth.Put("/facts/:id", admin.AdminUpdateLocationFact)
 	adminAuth.Delete("/facts/:id", admin.AdminDeleteLocationFact)
 
 	adminAuth.Get("/locations/:id/questions", admin.AdminGetLocationQuestions)

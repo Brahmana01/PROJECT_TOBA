@@ -32,6 +32,9 @@ func AuthMiddleware(c *fiber.Ctx) error {
 	if err := config.DB.
 		Where("token = ? AND is_active = ?", token, true).
 		First(&session).Error; err != nil {
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": "Gagal memvalidasi sesi"})
+		}
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"message": "Token tidak valid atau sudah tidak aktif",
 		})

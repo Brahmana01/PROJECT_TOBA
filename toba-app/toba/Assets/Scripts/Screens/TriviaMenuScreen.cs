@@ -790,8 +790,9 @@ public class TriviaMenuScreen : BaseScreen
             return;
         }
 
-        APIManager.Instance.GetRequest(
+        APIManager.Instance.GetRequestWithCache(
             "/trivia/categories",
+            CacheManager.GetCachedTriviaCategories(),
             (response) =>
             {
                 if (screenObj == null) return;
@@ -860,7 +861,8 @@ public class TriviaMenuScreen : BaseScreen
                     "Periksa koneksi internet",
                     () => RetryFetchCategories()
                 );
-            }
+            },
+            CacheManager.CacheTriviaCategories
         );
     }
 

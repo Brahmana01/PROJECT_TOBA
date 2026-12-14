@@ -61,9 +61,9 @@ public class BattleQuizScreen : BaseScreen
         }
 
         SetBackground(TOBATheme.ForestGreen);
-        isBotMatch = PlayerPrefs.GetInt("BattleIsBot", 0) == 1;
-        botName = PlayerPrefs.GetString("BattleBotName", "Bot Toba");
-        botLevel = PlayerPrefs.GetInt("BattleBotLevel", 1);
+        isBotMatch = roomData.is_bot;
+        botName = string.IsNullOrWhiteSpace(roomData.bot_name) ? "Bot Toba" : roomData.bot_name;
+        botLevel = Mathf.Max(1, roomData.bot_level);
 
         HeaderBar.Create(screenObj.transform, "BATTLE QUIZ", null);
         CreateScoreBoard();
@@ -94,11 +94,13 @@ public class BattleQuizScreen : BaseScreen
         }
 
         ShowQuestion(0);
+        if (!isBotMatch && APIManager.Instance != null)
+            APIManager.Instance.SetBattleMessageHandler(OnBattleEvent);
         if (!isBotMatch && APIManager.Instance != null && !APIManager.Instance.IsWSConnected())
         {
             APIManager.Instance.ConnectBattleWS(
                 roomData.room_code,
-                onMessage: _ => { },
+                onMessage: OnBattleEvent,
                 onConnected: () => Debug.Log("[BattleQuiz] WebSocket Battle terhubung."),
                 onDisconnected: () => Debug.LogWarning("[BattleQuiz] WebSocket Battle terputus."));
         }
@@ -377,8 +379,8 @@ UIBuilder.CreateTextSized(optObj.transform, opt.option_text, 34, TOBATheme.TextD
                     return;
                 }
 
-                myScore = isHost ? (int)result.host_score : (int)result.guest_score;
-                opponentScore = isHost ? (int)result.guest_score : (int)result.host_score;
+                myScore = Mathf.Max(myScore, isHost ? (int)result.host_score : (int)result.guest_score);
+                opponentScore = Mathf.Max(opponentScore, isHost ? (int)result.guest_score : (int)result.host_score);
                 if (myScoreTxt != null) myScoreTxt.text = myScore.ToString();
                 if (oppScoreTxt != null) oppScoreTxt.text = opponentScore.ToString();
 
@@ -660,11 +662,51 @@ UIBuilder.CreateTextSized(feedbackPanel.transform, explanation, 27, Color.white,
             result.reward_xp, result.reward_stars);
     }
 
+    [System.Serializable]
+    private class BattleEventPayload
+    {
+        public string room_code;
+        public int host_score;
+        public int guest_score;
+        public int winner_id;
+    }
+
+    [System.Serializable]
+    private class BattleEventEnvelope
+    {
+        public string type;
+        public BattleEventPayload payload;
+    }
+
+    private void OnBattleEvent(string message)
+    {
+        if (!IsCurrent || battleFinished || isBotMatch) return;
+        try
+        {
+            var evt = JsonUtility.FromJson<BattleEventEnvelope>(message);
+            if (evt == null) return;
+            if (evt.type == "SCORE_UPDATE" && evt.payload != null &&
+                evt.payload.room_code == roomData.room_code)
+            {
+                // Score counts are monotonic; stale HTTP responses must not undo WS updates.
+                myScore = Mathf.Max(myScore, isHost ? evt.payload.host_score : evt.payload.guest_score);
+                opponentScore = Mathf.Max(opponentScore, isHost ? evt.payload.guest_score : evt.payload.host_score);
+                if (myScoreTxt != null) myScoreTxt.text = myScore.ToString();
+                if (oppScoreTxt != null) oppScoreTxt.text = opponentScore.ToString();
+            }
+            else if (evt.type == "FINISH" || evt.type == "DISCONNECT")
+            {
+                RequestFinishBattle(); // Backend remains the authority for result/reward.
+            }
+        }
+        catch (System.Exception ex) { Debug.LogWarning("[BattleQuiz] Event tidak valid: " + ex.Message); }
+    }
+
     IEnumerator PollBattleStatus()
     {
         while (screenObj != null && !battleFinished && !isBotMatch)
         {
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(APIManager.Instance != null && APIManager.Instance.IsWSConnected() ? 5f : 2f);
             if (screenObj == null || battleFinished || APIManager.Instance == null) yield break;
 
             APIManager.Instance.GetRequest(
@@ -676,8 +718,8 @@ UIBuilder.CreateTextSized(feedbackPanel.transform, explanation, 27, Color.white,
                     {
                         BattleRoomStatusResponse status = JsonUtility.FromJson<BattleRoomStatusResponse>(response);
                         if (status == null) return;
-                        myScore = isHost ? (int)status.host_score : (int)status.guest_score;
-                        opponentScore = isHost ? (int)status.guest_score : (int)status.host_score;
+                        myScore = Mathf.Max(myScore, isHost ? (int)status.host_score : (int)status.guest_score);
+                        opponentScore = Mathf.Max(opponentScore, isHost ? (int)status.guest_score : (int)status.host_score);
                         if (myScoreTxt != null) myScoreTxt.text = myScore.ToString();
                         if (oppScoreTxt != null) oppScoreTxt.text = opponentScore.ToString();
 

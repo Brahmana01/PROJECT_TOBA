@@ -75,7 +75,7 @@ public static class PremiumPopup
             + "Fitur bermain tanpa iklan.\n\n"
             + "Pengajuan melalui admin oleh "
             + "orang tua atau wali.\n\n"
-            + "Layanan demonstrasi.";
+            + "WhatsApp admin: +62 812-8016-3853";
 
         CreateText(
             panel.transform,
@@ -110,15 +110,14 @@ public static class PremiumPopup
                 new Vector2(0.85f, 0.34f),
                 () =>
                 {
-                    GUIUtility.systemCopyBuffer =
-                        "SIMULASI PENGAJUAN TOBA PREMIUM\n" +
-                        "Player ID: " +
-                        PlayerPrefs.GetInt("PlayerID") +
-                        "\nPermintaan aktivasi bebas iklan.";
-
-                    Debug.Log(
-                        "Permintaan Premium simulasi disalin."
-                    );
+                    int playerId = PlayerPrefs.GetInt("PlayerID", 0);
+                    if (playerId <= 0)
+                    {
+                        NetworkManager.Instance?.ShowToast("Silakan login terlebih dahulu.", true);
+                        return;
+                    }
+                    string message = "Halo Admin TOBA, saya orang tua/wali ingin mengajukan Premium.\nPlayer ID: " + playerId;
+                    Application.OpenURL("https://wa.me/6281280163853?text=" + UnityEngine.Networking.UnityWebRequest.EscapeURL(message));
                 }
             );
         }

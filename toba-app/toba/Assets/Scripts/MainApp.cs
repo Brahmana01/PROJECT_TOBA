@@ -128,20 +128,10 @@ public class MainApp : MonoBehaviour
             return;
 
 
-        // RESET SESI LAMA SEKALI SAJA
-        if (PlayerPrefs.GetInt("TOBA_InitialSessionReset_v1", 0) == 0)
-        {
-            PlayerPrefs.DeleteKey("UserToken");
-            PlayerPrefs.DeleteKey("SavedUsername");
-            PlayerPrefs.DeleteKey("PlayerID");
-
-            PlayerPrefs.SetInt("TOBA_InitialSessionReset_v1", 1);
-            PlayerPrefs.Save();
-        }
-
         bool hasSession =
-            PlayerPrefs.HasKey("UserToken") &&
-            PlayerPrefs.HasKey("SavedUsername");
+            !string.IsNullOrWhiteSpace(PlayerPrefs.GetString("UserToken", "")) &&
+            !string.IsNullOrWhiteSpace(PlayerPrefs.GetString("SavedUsername", "")) &&
+            PlayerPrefs.GetInt("PlayerID", 0) > 0;
 
         bool doneOnboard =
             PlayerPrefs.GetInt("OnboardingDone", 0) == 1;

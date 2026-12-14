@@ -5,11 +5,9 @@ using System.Collections;
 
 public static class LevelUpPopup
 {
-    private const string PendingLevelKey =
-        "TOBA_PENDING_LEVEL_UP";
+    private static string PendingLevelKey => "TOBA_PENDING_LEVEL_UP_" + PlayerPrefs.GetInt("PlayerID", 0);
 
-    private const string PendingTitleKey =
-        "TOBA_PENDING_LEVEL_TITLE";
+    private static string PendingTitleKey => "TOBA_PENDING_LEVEL_TITLE_" + PlayerPrefs.GetInt("PlayerID", 0);
 
     private static bool isShowing;
 
@@ -46,7 +44,7 @@ public static class LevelUpPopup
         int newLevel,
         string newTitle)
     {
-        if (newLevel <= 0)
+        if (newLevel <= 0 || PlayerPrefs.GetInt("PlayerID", 0) <= 0)
             return;
 
         int pendingLevel =

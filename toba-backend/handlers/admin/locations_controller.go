@@ -108,13 +108,17 @@ func AdminCreateLocation(c *fiber.Ctx) error {
 			QuestionCount:  models.LocationQuestionCount,
 			MinimumCorrect: models.LocationMinimumCorrect,
 			LevelOrder:     levelOrder,
-			IsActive:       true,
+			IsActive:       false,
 		}
 
-		if input.IsActive != nil { location.IsActive = *input.IsActive }
+		// A new location cannot be playable before content exists.
+        if input.IsActive != nil && *input.IsActive {
+            return errLocationNotReady
+        }
 		return tx.Create(&location).Error
 	})
 	if err != nil {
+		if errors.Is(err, errLocationNotReady) { return locationNotReadyResponse(c) }
 		if strings.Contains(err.Error(), "LEVEL_ORDER_ALREADY_USED") {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"message": "Urutan level sudah digunakan lokasi lain",
@@ -195,12 +199,16 @@ func AdminUpdateLocation(c *fiber.Ctx) error {
 		location.LevelOrder = levelOrder
 		location.QuestionCount = models.LocationQuestionCount
 		location.MinimumCorrect = models.LocationMinimumCorrect
-		location.IsActive = input.IsActive
+		if input.IsActive && !location.IsActive {
+            if err := validateLocationReady(tx, location.ID); err != nil { return err }
+        }
+        location.IsActive = input.IsActive
 
 		location.UpdatedBy = auditAdminID(c)
 		return tx.Save(&location).Error
 	})
 	if err != nil {
+		if errors.Is(err, errLocationNotReady) { return locationNotReadyResponse(c) }
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"message": "Lokasi tidak ditemukan",
@@ -282,3 +290,30 @@ func AdminUploadLocationImage(c *fiber.Ctx) error {
 	})
 }
 
+
+var errLocationNotReady = errors.New("lokasi belum siap")
+
+func locationNotReadyResponse(c *fiber.Ctx) error {
+    return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+        "message": "Simpan lokasi sebagai nonaktif, lengkapi minimal 10 soal aktif yang valid dan tepat 2 kartu Gallery sebelum mengaktifkan.",
+    })
+}
+
+func validateLocationReady(tx *gorm.DB, locationID uint) error {
+    var rows []models.LocationQuestion
+    if err := tx.Preload("Options").Where("location_id = ? AND is_active = ?", locationID, true).Find(&rows).Error; err != nil { return err }
+    if len(rows) < models.LocationQuestionCount { return errLocationNotReady }
+    for _, question := range rows {
+        if strings.TrimSpace(question.Question) == "" || len(question.Options) != 4 { return errLocationNotReady }
+        correct := 0
+        for _, option := range question.Options {
+            if strings.TrimSpace(option.OptionText) == "" { return errLocationNotReady }
+            if option.IsCorrect { correct++ }
+        }
+        if correct != 1 { return errLocationNotReady }
+    }
+    var cards int64
+    if err := tx.Model(&models.GalleryCard{}).Where("location_id = ?", locationID).Count(&cards).Error; err != nil { return err }
+    if cards != int64(models.GalleryCardsPerLocation) { return errLocationNotReady }
+    return nil
+}

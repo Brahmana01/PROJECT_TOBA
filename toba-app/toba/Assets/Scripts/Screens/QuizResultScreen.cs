@@ -1390,73 +1390,8 @@ public class QuizResultScreen : BaseScreen
 
     private void CheckAchievements()
     {
-        if (APIManager.Instance == null)
-            return;
-
-        int playerID = PlayerPrefs.GetInt("PlayerID");
-
-        if (playerID <= 0)
-            return;
-
-        APIManager.Instance.GetRequest(
-            "/check-achievements/" + playerID,
-
-            (achRes) =>
-            {
-                if (screenObj == null)
-                    return;
-
-                NewAchievementResponse ach = null;
-
-                try
-                {
-                    ach = JsonUtility.FromJson<NewAchievementResponse>(
-                        achRes
-                    );
-                }
-                catch (Exception e)
-                {
-                    Debug.LogWarning(
-                        "[QuizResult] Achievement response tidak valid: " +
-                        e.Message
-                    );
-
-                    return;
-                }
-
-                if (ach != null && ach.newly_unlocked != null)
-                    ach.newly_unlocked.RemoveAll(item => item == null);
-
-                if (
-                    ach != null &&
-                    ach.count > 0 &&
-                    ach.newly_unlocked != null &&
-                    ach.newly_unlocked.Count > 0
-                )
-                {
-                    SoundManager.Instance?.PlaySFX(
-                        "sfx_achievement"
-                    );
-
-                    AchievementPopup.Show(
-                        screenObj.transform,
-                        ach.newly_unlocked[0]
-                    );
-                }
-            },
-
-            (err) =>
-            {
-                Debug.LogWarning(
-                    "[QuizResult] Gagal mengecek achievement: " + err
-                );
-            }
-        );
+        if (IsCurrent) AchievementPopup.ShowPending(screenObj.transform);
     }
-
-    // =========================================================
-    // OFFLINE RESULT
-    // =========================================================
 
     private void HandleOfflineResult(bool queued = false)
     {

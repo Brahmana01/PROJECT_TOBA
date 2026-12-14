@@ -131,22 +131,11 @@ func GetLocationQuiz(playerID uint, locationID string) (*LocationQuizResponse, [
 		return nil, nil, "Gagal mengambil lokasi", fiber.StatusInternalServerError
 	}
 
-	// Lokasi pertama selalu tersedia; lokasi berikutnya harus sudah di-unlock.
-	if location.LevelOrder > 1 {
-		var progress models.PlayerLocationProgress
-		err := config.DB.
-			Where("player_id = ? AND location_id = ?", playerID, location.ID).
-			First(&progress).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil, "Lokasi belum terbuka", fiber.StatusForbidden
-		}
-		if err != nil {
-			return nil, nil, "Gagal memeriksa akses lokasi", fiber.StatusInternalServerError
-		}
-		if !progress.IsUnlocked {
-			return nil, nil, "Lokasi belum terbuka", fiber.StatusForbidden
-		}
-	}
+    unlocked, accessErr := IsLocationUnlocked(config.DB, playerID, location.ID)
+    if accessErr != nil {
+        return nil, nil, "Gagal memeriksa akses lokasi", fiber.StatusInternalServerError
+    }
+    if !unlocked { return nil, nil, "Lokasi belum terbuka", fiber.StatusForbidden }
 
 	// First clear harus dapat membuka tepat dua kartu Gallery.
 	// Jangan biarkan pemain memulai sesi yang tidak bisa diselesaikan
@@ -319,21 +308,8 @@ func SubmitLocationQuiz(
 			return err
 		}
 
-		if location.LevelOrder > 1 {
-			var access models.PlayerLocationProgress
-			accessErr := tx.
-				Where("player_id = ? AND location_id = ?", playerID, location.ID).
-				First(&access).Error
-			if errors.Is(accessErr, gorm.ErrRecordNotFound) {
-				return fiber.ErrForbidden
-			}
-			if accessErr != nil {
-				return accessErr
-			}
-			if !access.IsUnlocked {
-				return fiber.ErrForbidden
-			}
-		}
+        // Ownership and access were validated when the server created this session.
+        // Keep already-started sessions valid if admin changes location order/status.
 
 		answersByQuestion := make(map[uint]models.QuizSessionAnswerSnapshot, len(finalize.Answers))
 		for _, answer := range finalize.Answers {
