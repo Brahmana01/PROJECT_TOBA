@@ -382,6 +382,11 @@ const PlayersPage: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Detail Pemain"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedPlayer(null);
+            }
+          }}
           style={{
             position: 'fixed',
             inset: 0,
