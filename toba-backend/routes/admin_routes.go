@@ -16,18 +16,13 @@ func RegisterAdminRoutes(adminAuth fiber.Router) {
 	adminAuth.Get("/stats", admin.GetAdminStats)
 	adminAuth.Get("/players", admin.GetAllPlayers)
 
-	adminAuth.Patch(
-		"/players/:id/premium",
-		admin.AdminUpdatePlayerPremium,
-	)
-
 	adminAuth.Get("/locations", admin.AdminGetLocations)
 	adminAuth.Post("/locations", admin.AdminCreateLocation)
 	adminAuth.Put("/locations/:id", admin.AdminUpdateLocation)
 	adminAuth.Delete("/locations/:id", admin.AdminDeleteLocation)
 	adminAuth.Post("/locations/upload-image", admin.AdminUploadLocationImage)
 
-	adminAuth.Get("/locations/:id/facts", admin.AdminGetLocationFacts)
+adminAuth.Get("/locations/:id/facts", admin.AdminGetLocationFacts)
 	adminAuth.Post("/locations/:id/facts", admin.AdminCreateLocationFact)
 	adminAuth.Put("/facts/:id", admin.AdminUpdateLocationFact)
 	adminAuth.Delete("/facts/:id", admin.AdminDeleteLocationFact)

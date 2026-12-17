@@ -132,7 +132,7 @@ func Register(c *fiber.Ctx) error {
 		"message": "Akun berhasil dibuat!", "id": player.ID, "user_code": player.UserCode,
 		"username": player.Username, "name": player.Name, "level": player.Level,
 		"stars": player.Stars, "xp": player.XP, "character_id": player.CharacterID,
-		"is_premium": player.IsPremium, "token": token,
+
 	})
 }
 
@@ -279,7 +279,6 @@ func Login(c *fiber.Ctx) error {
 		"stars":      player.Stars,
 		"title_name": title.TitleName,
 		"character_id": player.CharacterID,
-		"is_premium": player.IsPremium,
 		"token":      token,
 	})
 }

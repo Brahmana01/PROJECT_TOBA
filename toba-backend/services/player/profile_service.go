@@ -138,11 +138,10 @@ func GetProfile(playerID uint) (map[string]interface{}, error) {
 	return map[string]interface{}{
 
 		// Identitas pemain
-		"id":         currentPlayer.ID,
-		"user_code":  currentPlayer.UserCode,
-		"name":       currentPlayer.Name,
-		"username":   currentPlayer.Username,
-		"is_premium": currentPlayer.IsPremium,
+		"id":        currentPlayer.ID,
+		"user_code": currentPlayer.UserCode,
+		"name":      currentPlayer.Name,
+		"username":  currentPlayer.Username,
 
 		// Level dan reward
 		"level": currentPlayer.Level,

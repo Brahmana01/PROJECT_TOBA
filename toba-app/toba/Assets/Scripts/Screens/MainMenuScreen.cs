@@ -22,10 +22,6 @@ public class MainMenuScreen : BaseScreen
     // Referensi footer
     private GameObject footerGO;
 
-    private bool premiumStatus;
-    private bool premiumStatusLoaded;
-    private GameObject premiumPopup;
-
     public MainMenuScreen(Transform parent)
         : base(parent, "MainMenu")
     {
@@ -129,15 +125,6 @@ public class MainMenuScreen : BaseScreen
         // ============================================================
         // PROFILE
         // ============================================================
-
-        if (AdManager.Instance != null)
-        {
-            AdManager.Instance.ResumeRequested -=
-                RefreshPremiumOnResume;
-
-            AdManager.Instance.ResumeRequested +=
-                RefreshPremiumOnResume;
-        }
 
         FetchProfile();
 
@@ -1882,59 +1869,6 @@ void UpdateCharacterVisuals()
         );
     }
 
-    private void ApplyPremiumLayout(bool isPremium)
-    {
-        if (screenObj == null)
-            return;
-
-        RectTransform root =
-            screenObj.GetComponent<RectTransform>();
-
-        Canvas canvas =
-            screenObj.GetComponentInParent<Canvas>();
-
-        if (root == null || canvas == null)
-            return;
-
-        float reservedHeight = 0f;
-
-    #if UNITY_ANDROID && !UNITY_EDITOR
-        if (!isPremium)
-        {
-            float density = 1f;
-
-            using (AndroidJavaClass unityPlayer =
-                new AndroidJavaClass(
-                    "com.unity3d.player.UnityPlayer"))
-            using (AndroidJavaObject activity =
-                unityPlayer.GetStatic<AndroidJavaObject>(
-                    "currentActivity"))
-            using (AndroidJavaObject resources =
-                activity.Call<AndroidJavaObject>(
-                    "getResources"))
-            using (AndroidJavaObject metrics =
-                resources.Call<AndroidJavaObject>(
-                    "getDisplayMetrics"))
-            {
-                density = metrics.Get<float>("density");
-            }
-
-            float bannerPixels = 50f * density;
-
-            reservedHeight =
-                (bannerPixels + 8f * density) /
-                Mathf.Max(canvas.scaleFactor, 0.01f);
-        }
-    #endif
-
-        root.offsetMin = new Vector2(
-            0f,
-            reservedHeight
-        );
-
-        root.offsetMax = Vector2.zero;
-    }
-
     private void CreatePremiumButton()
     {
         if (screenObj == null)
@@ -2008,47 +1942,10 @@ void UpdateCharacterVisuals()
             new Color32(44, 24, 16, 255);
 
         txt.raycastTarget = false;
-
-        btn.onClick.AddListener(() =>
-        {
-            if (!premiumStatusLoaded)
-                return;
-
-            if (premiumPopup != null)
-                return;
-
-            AdManager.Instance?.SetPopupOpen(true);
-
-            premiumPopup = PremiumPopup.Show(
-                screenObj.transform,
-                premiumStatus,
-                () =>
-                {
-                    premiumPopup = null;
-
-                    AdManager.Instance?.SetPopupOpen(false);
-                }
-            );
-        });
-    }
-    private void RefreshPremiumOnResume()
-    {
-        if (!IsCurrent)
-            return;
-
-        FetchProfile();
     }
 
     public override void Hide()
     {
-        if (AdManager.Instance != null)
-        {
-            AdManager.Instance.ResumeRequested -=
-                RefreshPremiumOnResume;
-
-            AdManager.Instance.DestroyBanner();
-        }
-
         base.Hide();
     }
 
@@ -2111,40 +2008,6 @@ void UpdateCharacterVisuals()
                     ShowPendingLevelUp();
 
                     return;
-                }
-
-                if (
-                    ScreenManager.Instance != null &&
-                    ScreenManager.Instance.IsCurrentScreen(this)
-                )
-                {
-                    premiumStatus = res.is_premium;
-                    premiumStatusLoaded = true;
-
-                    ApplyPremiumLayout(premiumStatus);
-
-                    CreatePremiumButton();
-
-                    Transform premiumButton =
-                        screenObj.transform.Find("PremiumButton");
-
-                    if (premiumButton != null)
-                    {
-                        TextMeshProUGUI label =
-                            premiumButton.GetComponentInChildren<
-                                TextMeshProUGUI>();
-
-                        if (label != null)
-                        {
-                            label.text = premiumStatus
-                                ? "Premium Aktif"
-                                : "Informasi Premium";
-                        }
-                    }
-
-                    AdManager.Instance?.SetProfileStatus(
-                        premiumStatus
-                    );
                 }
 
                 // ====================================================

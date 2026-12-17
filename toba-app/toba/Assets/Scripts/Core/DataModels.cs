@@ -105,8 +105,6 @@ public class ProfileResponse
     public int gallery_count;
     public int xp_for_next;
     public int xp_progress;
-
-    public bool is_premium;
 }
 
 // ============================================================

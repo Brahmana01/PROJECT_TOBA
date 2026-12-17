@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Users, Search, RefreshCw } from 'lucide-react';
-import {getAllPlayers,updatePlayerPremium} from '../services/api';
+import {getAllPlayers} from '../services/api';
 import type { Player } from '../types';
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -22,13 +22,7 @@ const PlayersPage: React.FC = () => {
   const [selectedPlayer, setSelectedPlayer] =
     useState<Player | null>(null);
 
-  const [updatingPremium, setUpdatingPremium] =
-    useState(false);
-
-  const [premiumError, setPremiumError] =
-    useState('');
-
-  // Pagination
+    // Pagination
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
@@ -45,52 +39,7 @@ const PlayersPage: React.FC = () => {
   }, []);
 
   const openPlayerDetail = (player: Player) => {
-    setPremiumError('');
     setSelectedPlayer(player);
-  };
-
-  const handlePremiumUpdate = async () => {
-    if (!selectedPlayer || updatingPremium) return;
-
-    const playerId = selectedPlayer.id;
-    const nextStatus = !selectedPlayer.is_premium;
-
-    const confirmed = window.confirm(
-      nextStatus
-        ? `Aktifkan Premium untuk ${selectedPlayer.name}?`
-        : `Nonaktifkan Premium untuk ${selectedPlayer.name}?`
-    );
-
-    if (!confirmed) return;
-
-    setUpdatingPremium(true);
-    setPremiumError('');
-
-    try {
-      await updatePlayerPremium(playerId, nextStatus);
-
-      setPlayers(previous =>
-        previous.map(player =>
-          player.id === playerId
-            ? { ...player, is_premium: nextStatus }
-            : player
-        )
-      );
-
-      setSelectedPlayer(previous =>
-        previous?.id === playerId
-          ? { ...previous, is_premium: nextStatus }
-          : previous
-      );
-
-    } catch (error) {
-      console.error(error);
-      setPremiumError(
-        'Gagal memperbarui status Premium. Silakan coba kembali.'
-      );
-    } finally {
-      setUpdatingPremium(false);
-    }
   };
 
 
@@ -235,7 +184,6 @@ const PlayersPage: React.FC = () => {
                 <th>Bintang</th>
                 <th>Status</th>
                 <th>Bergabung</th>
-                <th>Premium</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -244,7 +192,7 @@ const PlayersPage: React.FC = () => {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={11}
+                    colSpan={10}
                     style={{
                       textAlign: 'center',
                       padding: '40px',
@@ -257,7 +205,7 @@ const PlayersPage: React.FC = () => {
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={11}
+                    colSpan={10}
                     style={{
                       textAlign: 'center',
                       padding: '40px',
@@ -352,34 +300,12 @@ const PlayersPage: React.FC = () => {
                       {new Date(p.created_at).toLocaleDateString(
                         'id-ID'
                       )}
-                    </td>
-                    
-                    <td>
-                      <span
-                        className={`badge ${
-                          p.is_premium ? 'green' : 'orange'
-                        }`}
-                      >
-                        {p.is_premium ? 'Premium' : 'Gratis'}
-                      </span>
-                    </td>
-
-                    <td>
-                      <button
-                        onClick={() => openPlayerDetail(p)}
-                        disabled={updatingPremium}
-                        style={{
-                          background: 'rgba(212,175,55,0.1)',
-                          border: '1px solid #D4AF37',
-                          color: '#D4AF37',
-                          padding: '6px 12px',
-                          borderRadius: '6px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Detail
-                      </button>
-                    </td>   
+                        <td>
+                        <button type="button" onClick={() => openPlayerDetail(p)}>
+                          Detail
+                        </button>
+                      </td>
+                    </td> 
                   </tr>
                 ))
               )}
@@ -523,79 +449,6 @@ const PlayersPage: React.FC = () => {
             </p>
 
             <hr style={{ opacity: 0.2 }} />
-
-            <h3>TOBA Premium</h3>
-
-            <p>
-              Status:{' '}
-              <strong
-                style={{
-                  color: selectedPlayer.is_premium
-                    ? '#4ADE80'
-                    : '#FBBF24'
-                }}
-              >
-                {selectedPlayer.is_premium
-                  ? 'Premium - Bebas Iklan'
-                  : 'Akun Gratis'}
-              </strong>
-            </p>
-
-            {premiumError && (
-              <p style={{ color: '#F87171' }}>
-                {premiumError}
-              </p>
-            )}
-
-            <div
-              style={{
-                display: 'flex',
-                gap: '10px',
-                marginTop: '24px'
-              }}
-            >
-              <button
-                onClick={handlePremiumUpdate}
-                disabled={updatingPremium}
-                style={{
-                  flex: 1,
-                  background: selectedPlayer.is_premium
-                    ? '#991B1B'
-                    : '#D4AF37',
-                  color: selectedPlayer.is_premium
-                    ? '#FFFFFF'
-                    : '#2C1810',
-                  border: 'none',
-                  padding: '12px',
-                  borderRadius: '8px',
-                  fontWeight: 'bold',
-                  cursor: updatingPremium
-                    ? 'wait'
-                    : 'pointer'
-                }}
-              >
-                {updatingPremium
-                  ? 'Memproses...'
-                  : selectedPlayer.is_premium
-                    ? 'Nonaktifkan Premium'
-                    : 'Aktifkan Premium'}
-              </button>
-
-              <button
-                onClick={() => setSelectedPlayer(null)}
-                disabled={updatingPremium}
-                style={{
-                  background: 'transparent',
-                  border: '1px solid #D4AF37',
-                  color: '#D4AF37',
-                  padding: '12px',
-                  borderRadius: '8px',
-                  cursor: 'pointer'
-                }}
-              >
-                Tutup
-              </button>
-            </div>
           </div>
         </div>
       )}
