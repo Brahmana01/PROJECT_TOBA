@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Users, Search, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react'; 
 import {getAllPlayers} from '../services/api';
 import type { Player } from '../types';
+import { Users, Search, RefreshCw, Eye } from 'lucide-react';
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -300,12 +300,29 @@ const PlayersPage: React.FC = () => {
                       {new Date(p.created_at).toLocaleDateString(
                         'id-ID'
                       )}
-                        <td>
-                        <button type="button" onClick={() => openPlayerDetail(p)}>
-                          Detail
-                        </button>
-                      </td>
                     </td> 
+                    <td>
+<button
+  type="button"
+  onClick={() => openPlayerDetail(p)}
+  aria-label={`Lihat detail pemain ${p.name}`}
+  title="Lihat detail pemain"
+  style={{
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 36,
+    height: 36,
+    border: '1px solid #D4AF37',
+    borderRadius: 8,
+    background: 'transparent',
+    color: '#D4AF37',
+    cursor: 'pointer',
+  }}
+>
+  <Eye size={18} aria-hidden="true" />
+</button>
+                    </td>
                   </tr>
                 ))
               )}
