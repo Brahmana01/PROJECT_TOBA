@@ -452,6 +452,22 @@ const PlayersPage: React.FC = () => {
                 ? 'Aktif'
                 : 'Nonaktif'}
             </p>
+            <button
+            type="button"
+            onClick={() => setSelectedPlayer(null)}
+            style={{
+              display: 'block',
+              margin: '16px 0 0 auto',
+              padding: '8px 16px',
+              border: '1px solid #D4AF37',
+              borderRadius: '8px',
+              background: 'transparent',
+              color: '#D4AF37',
+              cursor: 'pointer',
+            }}
+          >
+            Tutup
+          </button>
 
             <hr style={{ opacity: 0.2 }} />
           </div>
